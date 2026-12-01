@@ -68,7 +68,7 @@ internal static class ChatGptConnection
                 ["code_challenge"] = ToBase64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
             };
             if (previous is null)
-                query["agent_name_hint"] = "Writing Toolkit";
+                query["agent_name_hint"] = "Spofix";
             else if (previous.IdToken.Length > 0)
                 query["id_token_hint"] = previous.IdToken;
             string url = Issuer + "/api/accounts/authorize?" + string.Join("&", query.Select(item =>
@@ -267,7 +267,7 @@ internal static class ChatGptConnection
                 }
                 bool verified = FixedEquals(query["state"], state);
                 string message = verified
-                    ? "You can close this tab and return to Writing Toolkit."
+                    ? "You can close this tab and return to Spofix."
                     : "This callback does not match an active sign-in.";
                 string status = verified ? "200 OK" : "400 Bad Request";
                 await stream.WriteAsync(Encoding.ASCII.GetBytes(

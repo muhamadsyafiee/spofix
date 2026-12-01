@@ -1,10 +1,12 @@
 const menuId = "open-writing-toolkit";
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({
-    id: menuId,
-    title: "Open in Writing Toolkit",
-    contexts: ["selection"]
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: menuId,
+      title: "Open in Spofix",
+      contexts: ["selection"]
+    });
   });
 });
 
@@ -22,13 +24,13 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
       text: info.selectionText
     });
     if (!reply?.ok) {
-      showError(reply?.error || "Open Writing Toolkit and retry.");
+      showError(reply?.error || "Open Spofix and retry.");
     }
   } catch {
-    showError("Install or reopen the Writing Toolkit Windows app, then retry.");
+    showError("Install or reopen the Spofix Windows app, then retry.");
   }
 });
 
 function showError(message) {
-  chrome.notifications.create({ type: "basic", iconUrl: "icon.png", title: "Writing Toolkit", message });
+  chrome.notifications.create({ type: "basic", iconUrl: "icon.png", title: "Spofix", message });
 }

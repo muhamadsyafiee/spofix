@@ -1,7 +1,7 @@
 <Window x:Class="WritingToolkit.SettingsWindow"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  Title="Writing Toolkit Settings" Width="770" Height="634" MinWidth="620" MinHeight="530"
+  Title="Spofix Settings" Width="770" Height="634" MinWidth="620" MinHeight="530"
   WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13"
   Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
   Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
@@ -13,7 +13,7 @@
     </Grid.RowDefinitions>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
       <Border x:Name="Accent" Width="5" Height="26" CornerRadius="2" Margin="0,0,11,0" />
-      <TextBlock Text="Writing Toolkit Settings" FontWeight="SemiBold" FontSize="26"
+      <TextBlock Text="Spofix Settings" FontWeight="SemiBold" FontSize="26"
                  AutomationProperties.HeadingLevel="Level1" />
     </StackPanel>
     <TabControl Grid.Row="1">
@@ -25,7 +25,7 @@
             <Label Content="_Global hotkey" Target="{Binding ElementName=HotkeyText}" Style="{StaticResource FieldLabel}" />
             <TextBox x:Name="HotkeyText" />
             <TextBlock Margin="0,6,0,13" Text="Use a shortcut such as Ctrl+Alt+W. Ctrl+Enter runs the action in the panel." TextWrapping="Wrap" />
-            <CheckBox x:Name="AutoStart" Content="Start Writing Toolkit when I sign in to Windows" Padding="5,3" />
+            <CheckBox x:Name="AutoStart" Content="Start Spofix when I sign in to Windows" Padding="5,3" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

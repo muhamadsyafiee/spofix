@@ -5,16 +5,16 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$output = Join-Path $root "dist\$Runtime"
+$output = Join-Path $root "dist\Spofix-$Runtime"
 $extension = Join-Path $output 'BrowserExtension'
-$archive = Join-Path $root "dist\WritingToolkit-$Runtime.zip"
+$archive = Join-Path $root "dist\Spofix-$Runtime.zip"
 
 $publishFlags = @(
     '-c', 'Release', '-r', $Runtime, '--self-contained', 'true',
     '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
     '-p:DebugType=None', '-p:DebugSymbols=false', '-o', $output, '--nologo'
 )
-dotnet publish (Join-Path $root 'WritingToolkit.csproj') @publishFlags
+dotnet publish (Join-Path $root 'Spofix.csproj') @publishFlags
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 New-Item -Path $extension -ItemType Directory -Force | Out-Null

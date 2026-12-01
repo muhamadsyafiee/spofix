@@ -66,7 +66,7 @@ internal static class ToolkitBridge
                 using var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--background") { UseShellExecute = false });
                 opened = await TrySendAsync(message, 3500);
             }
-            await WriteAsync(Console.OpenStandardOutput(), new { ok = opened, error = opened ? null : "Open Writing Toolkit and retry." }, timeout.Token);
+            await WriteAsync(Console.OpenStandardOutput(), new { ok = opened, error = opened ? null : "Open Spofix and retry." }, timeout.Token);
             return opened ? 0 : 1;
         }
         catch (Exception ex) when (ex is IOException or JsonException or OperationCanceledException)

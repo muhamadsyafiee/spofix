@@ -42,7 +42,7 @@ public partial class App : Application
         if (!ownsInstance)
         {
             if (command != "background" && !await ToolkitBridge.TrySendAsync(new(command), 2500))
-                MessageBox.Show("Writing Toolkit is already starting. Try the tray icon in a moment.", "Writing Toolkit");
+                MessageBox.Show("Spofix is already starting. Try the tray icon in a moment.", "Spofix");
             Shutdown();
             return;
         }
@@ -60,7 +60,7 @@ public partial class App : Application
         if (command != "background")
             HandleMessage(new(command));
         if (!shortcutRegistered)
-            tray?.ShowBalloonTip(4000, "Writing Toolkit", "The hotkey is unavailable. Open Settings to choose another.", Forms.ToolTipIcon.Info);
+            tray?.ShowBalloonTip(4000, "Spofix", "The hotkey is unavailable. Open Settings to choose another.", Forms.ToolTipIcon.Info);
     }
 
     private void CreateTray()
@@ -68,11 +68,11 @@ public partial class App : Application
         string executable = Environment.ProcessPath!;
         trayIcon = Drawing.Icon.ExtractAssociatedIcon(executable) ?? (Drawing.Icon)Drawing.SystemIcons.Application.Clone();
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Open Writing Toolkit", null, (_, _) => OpenPanel(null, null, false));
+        menu.Items.Add("Open Spofix", null, (_, _) => OpenPanel(null, null, false));
         menu.Items.Add("Settings", null, (_, _) => OpenSettings());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Shutdown());
-        tray = new Forms.NotifyIcon { Icon = trayIcon, Text = "Writing Toolkit", ContextMenuStrip = menu, Visible = true };
+        tray = new Forms.NotifyIcon { Icon = trayIcon, Text = "Spofix", ContextMenuStrip = menu, Visible = true };
         tray.MouseDoubleClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) OpenSettings(); };
     }
 
@@ -151,7 +151,7 @@ public partial class App : Application
             if (owner is not null)
                 settingsWindow.Owner = owner;
             if (settingsError is not null)
-                MessageBox.Show(settingsError, "Writing Toolkit", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(settingsError, "Spofix", MessageBoxButton.OK, MessageBoxImage.Warning);
             settingsWindow.ShowDialog();
         }
         finally

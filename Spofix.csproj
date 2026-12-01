@@ -6,7 +6,10 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ApplicationIcon>Toolkit.ico</ApplicationIcon>
-    <AssemblyName>WritingToolkit</AssemblyName>
+    <AssemblyName>Spofix</AssemblyName>
+    <RootNamespace>WritingToolkit</RootNamespace>
+    <Version>0.1.1</Version>
+    <Product>Spofix</Product>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Toolkit.ico" />

@@ -1,16 +1,16 @@
-# Writing Toolkit
+# Spofix
 
-Writing Toolkit is a Windows 11 app for checking grammar, translating text, changing tone and running your own writing instructions. Open it with a global hotkey, from the system tray, or from the desktop context menu.
+Spofix is a Windows 11 app for checking grammar, translating text, changing tone and running your own writing instructions. Open it with a global hotkey, from the system tray, or from the desktop context menu.
 
 ## Install
 
-Build the installer ZIP with the instructions below. Extract the entire ZIP and run `Install.cmd`. The installer is per-user and includes the .NET runtime. Use Windows **Settings → Apps → Installed apps → Writing Toolkit** or `Uninstall.cmd` to remove it.
+Build the installer ZIP with the instructions below. Extract the entire ZIP and run `Install.cmd`. The installer is per-user and includes the .NET runtime. Use Windows **Settings → Apps → Installed apps → Spofix** or `Uninstall.cmd` to remove it.
 
-On the first launch, open **Providers** to configure a connection and **General** to choose the default. To reopen Settings later, open the Writing Toolkit tray menu near the clock. The icon may be under **Show hidden icons**.
+On the first launch, open **Providers** to configure a connection and **General** to choose the default. To reopen Settings later, open the Spofix tray menu near the clock. The icon may be under **Show hidden icons**.
 
 ## Rewrite text
 
-1. Select text in the current app and press **Ctrl+Alt+W**, or choose **Open Writing Toolkit** in the desktop background menu. On Windows 11 the desktop shortcut is under **Show more options**.
+1. Select text in the current app and press **Ctrl+Alt+W**, or choose **Open Spofix** in the desktop background menu. On Windows 11 the desktop shortcut is under **Show more options**.
 2. If the original field does not expose its selection to Windows, paste the text into the panel.
 3. Choose an action and select **Run** or press **Ctrl+Enter**.
 4. Select **Copy** to use the result anywhere. **Replace** is available for editable selections the app can verify and inserts the result as plain text. Use **Esc** to close the panel.
@@ -21,7 +21,7 @@ Use **Settings → Actions** to add instructions, set an optional target languag
 
 Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select `%LOCALAPPDATA%\WritingToolkit\BrowserExtension`. The unpacked extension uses the connection registered by the Windows installer. One extension covers text selections across websites.
 
-Select text and choose **Open in Writing Toolkit** in the browser context menu. Browser integration opens the Windows panel with the selected text. It can replace the selection if the Windows app can verify the original editable field.
+Select text and choose **Open in Spofix** in the browser context menu. Browser integration opens the Windows panel with the selected text. It can replace the selection if the Windows app can verify the original editable field. If you loaded an earlier unpacked version, reload the extension after upgrading Spofix.
 
 ### Provider settings
 
@@ -42,6 +42,6 @@ Install the .NET 10 SDK on Windows. From the repository root, run:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File installer/Build.ps1
 ```
 
-The self-contained ZIP is written to `dist/WritingToolkit-win-x64.zip`. Pass `-Runtime win-arm64` to build for Windows on ARM. For local development use `dotnet run`.
+The self-contained ZIP is written to `dist/Spofix-win-x64.zip`. Pass `-Runtime win-arm64` to build for Windows on ARM. For local development use `dotnet run`.
 
 See the [MIT License](LICENSE).

@@ -10,7 +10,7 @@ namespace WritingToolkit;
 internal sealed class Hotkey : IDisposable
 {
     private const int Id = 1;
-    private readonly HwndSource source = new(new HwndSourceParameters("Writing Toolkit hotkey") { ParentWindow = new IntPtr(-3) });
+    private readonly HwndSource source = new(new HwndSourceParameters("Spofix hotkey") { ParentWindow = new IntPtr(-3) });
     private bool registered;
     public event Action? Invoked;
 

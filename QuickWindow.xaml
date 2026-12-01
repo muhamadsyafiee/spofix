@@ -1,7 +1,7 @@
 <Window x:Class="WritingToolkit.QuickWindow"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  Title="Writing Toolkit" Width="508" SizeToContent="Height" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+  Title="Spofix" Width="508" SizeToContent="Height" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
   WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
   Topmost="True" FontFamily="Segoe UI" FontSize="13"
   PreviewKeyDown="WindowKeyDown">
@@ -15,7 +15,7 @@
           <Button DockPanel.Dock="Right" Content="Settings" Margin="0,0,7,0" Click="SettingsClick" />
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <Border x:Name="Accent" Width="4" Height="19" Margin="0,0,9,0" CornerRadius="2" />
-            <TextBlock Text="Writing Toolkit" FontSize="20" FontWeight="SemiBold"
+            <TextBlock Text="Spofix" FontSize="20" FontWeight="SemiBold"
                        AutomationProperties.HeadingLevel="Level1" />
           </StackPanel>
         </DockPanel>
