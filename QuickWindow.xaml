@@ -1,0 +1,45 @@
+<Window x:Class="WritingToolkit.QuickWindow"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  Title="Writing Toolkit" Width="508" SizeToContent="Height" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+  WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
+  Topmost="True" FontFamily="Segoe UI" FontSize="13"
+  PreviewKeyDown="WindowKeyDown">
+  <Border x:Name="Surface" BorderBrush="{DynamicResource {x:Static SystemColors.WindowFrameBrushKey}}"
+          BorderThickness="1" CornerRadius="11" Padding="19">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel KeyboardNavigation.TabNavigation="Cycle">
+        <DockPanel LastChildFill="True">
+          <Button DockPanel.Dock="Right" Content="✕" Width="32" Padding="0" Click="CloseClick"
+                  ToolTip="Close (Esc)" AutomationProperties.Name="Close" />
+          <Button DockPanel.Dock="Right" Content="Settings" Margin="0,0,7,0" Click="SettingsClick" />
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Border x:Name="Accent" Width="4" Height="19" Margin="0,0,9,0" CornerRadius="2" />
+            <TextBlock Text="Writing Toolkit" FontSize="20" FontWeight="SemiBold"
+                       AutomationProperties.HeadingLevel="Level1" />
+          </StackPanel>
+        </DockPanel>
+        <Label Content="Original text" Target="{Binding ElementName=SourceText}" Style="{StaticResource FieldLabel}" />
+        <TextBox x:Name="SourceText" MinHeight="73" MaxHeight="117" AcceptsReturn="True"
+                 TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="SourceChanged" />
+        <Label Content="Writing action" Target="{Binding ElementName=Actions}" Style="{StaticResource FieldLabel}" />
+        <DockPanel LastChildFill="True">
+          <Button x:Name="RunButton" DockPanel.Dock="Right" Margin="7,0,0,0" Content="_Run"
+                  MinWidth="80" Click="RunClick" />
+          <ComboBox x:Name="Actions" SelectionChanged="ActionChanged" />
+        </DockPanel>
+        <TextBlock x:Name="ProviderLabel" Margin="0,7,0,0" TextWrapping="Wrap" />
+        <StackPanel x:Name="ResultPanel" Visibility="Collapsed">
+          <Label Content="Result" Target="{Binding ElementName=ResultText}" Style="{StaticResource FieldLabel}" />
+          <TextBox x:Name="ResultText" MinHeight="94" MaxHeight="158" IsReadOnly="True" TextWrapping="Wrap"
+                   VerticalScrollBarVisibility="Auto" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,9,0,0">
+            <Button Content="_Copy" Click="CopyClick" />
+            <Button x:Name="ReplaceButton" Content="Re_place" Margin="7,0,0,0" Click="ReplaceClick" />
+          </StackPanel>
+        </StackPanel>
+        <TextBlock x:Name="Status" Margin="0,8,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</Window>

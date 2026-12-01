@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Writing Toolkit",
+  "version": "0.1.0",
+  "description": "Open Writing Toolkit for the text you select.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAySv51Z1FooVDt+Lyhi+06wc89+No4hnRy89kDM8Eylh3fPrpqTbiPURjNXs2mldYCr9Cq/j0jW+HYWTAu6Q9HeGu8vsGw1GqVOjXFjxONcj7lD5cnvJxHffnXuj0Mte2m9cA0DFhUrnusiuJUGLaTVrN9Pre6/K0OhTq2h4j5wMPHGL3jVRZAf/eiJ3joZ3CnbS9fOSxWDNMIbkCxwW85rqEWe9Ktvl5AX8LV5UqelPK4qJxxTbcB5qDSXJoyRrbhDeLuc2BOBOCPL70ApGMbB/jQQO6btRcXiMkJVC31vHU3/rZSok/9Jleb1CzZ1fspBdldHBX0KN7tE/I3dHIRQIDAQAB",
+  "permissions": ["contextMenus", "nativeMessaging", "notifications"],
+  "background": { "service_worker": "background.js" }
+}

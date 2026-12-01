@@ -1,0 +1,47 @@
+# Writing Toolkit
+
+Writing Toolkit is a Windows 11 app for checking grammar, translating text, changing tone and running your own writing instructions. Open it with a global hotkey, from the system tray, or from the desktop context menu.
+
+## Install
+
+Build the installer ZIP with the instructions below. Extract the entire ZIP and run `Install.cmd`. The installer is per-user and includes the .NET runtime. Use Windows **Settings → Apps → Installed apps → Writing Toolkit** or `Uninstall.cmd` to remove it.
+
+On the first launch, open **Providers** to configure a connection and **General** to choose the default. To reopen Settings later, open the Writing Toolkit tray menu near the clock. The icon may be under **Show hidden icons**.
+
+## Rewrite text
+
+1. Select text in the current app and press **Ctrl+Alt+W**, or choose **Open Writing Toolkit** in the desktop background menu. On Windows 11 the desktop shortcut is under **Show more options**.
+2. If the original field does not expose its selection to Windows, paste the text into the panel.
+3. Choose an action and select **Run** or press **Ctrl+Enter**.
+4. Select **Copy** to use the result anywhere. **Replace** is available for editable selections the app can verify and inserts the result as plain text. Use **Esc** to close the panel.
+
+Use **Settings → Actions** to add instructions, set an optional target language or provider/model override, and reorder or pin actions. For example, create a translation preset named *BM natural* with target *Bahasa Melayu (Malaysia)* and the instruction *Keep technical terms in English and preserve names and numbers*.
+
+### Optional Chrome or Edge context menu
+
+Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select `%LOCALAPPDATA%\WritingToolkit\BrowserExtension`. The unpacked extension uses the connection registered by the Windows installer. One extension covers text selections across websites.
+
+Select text and choose **Open in Writing Toolkit** in the browser context menu. Browser integration opens the Windows panel with the selected text. It can replace the selection if the Windows app can verify the original editable field.
+
+### Provider settings
+
+| Connection | Setup |
+| --- | --- |
+| OpenAI API, Anthropic API, DeepSeek API | Add the provider’s API key and a model ID. |
+| Custom OpenAI-compatible | Enter a Chat Completions base URL and model ID. Use HTTPS or a loopback HTTP endpoint. The API key is optional. |
+| ChatGPT subscription | Use **Continue with ChatGPT** and allow plan access in the browser. Model availability and quota depend on the signed-in plan. |
+| Codex CLI | Install the Codex CLI and sign in with `codex login`. Use **Test connection** to check login. Set a full executable path if the app cannot find `codex.exe`. |
+
+Cloud requests send the text in the panel and the chosen instructions to the selected provider when you run an action. The app keeps no rewrite history. Windows protects locally saved API keys and ChatGPT credentials for the current Windows user. API providers bill usage separately. The Claude connection uses Anthropic API credentials.
+
+## Build
+
+Install the .NET 10 SDK on Windows. From the repository root, run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File installer/Build.ps1
+```
+
+The self-contained ZIP is written to `dist/WritingToolkit-win-x64.zip`. Pass `-Runtime win-arm64` to build for Windows on ARM. For local development use `dotnet run`.
+
+See the [MIT License](LICENSE).
