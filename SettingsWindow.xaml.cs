@@ -19,10 +19,14 @@ public partial class SettingsWindow : Window
     private readonly ToolkitSettings draft;
     private readonly Dictionary<ProviderKind, string> newKeys = [];
     private readonly CancellationTokenSource closeCancellation = new();
+    private static readonly ChatGptModel AutomaticModel = new("", "Automatic (first available model)");
     private ProviderKind? provider;
     private WritingAction? action;
     private bool loadingKey;
     private bool changingAction;
+    private bool chatGptPlanReady;
+    private bool closed;
+    private int chatGptCatalogRequest;
 
     internal SettingsWindow(App app)
     {
@@ -33,23 +37,31 @@ public partial class SettingsWindow : Window
         var providers = Enum.GetValues<ProviderKind>().Select(kind => new Choice(kind, ToolkitSettings.ProviderName(kind))).ToList();
         DefaultProvider.ItemsSource = providers;
         DefaultProvider.SelectedItem = providers.First(choice => choice.Value == draft.DefaultProvider);
+        DefaultProvider.SelectionChanged += (_, _) => RefreshDefaultButton();
         ProviderPicker.ItemsSource = providers;
         ProviderPicker.SelectedItem = DefaultProvider.SelectedItem;
         ActionProvider.ItemsSource = new[] { new Choice(null, "Use default provider") }.Concat(providers).ToList();
         HotkeyText.Text = draft.Hotkey;
         AutoStart.IsChecked = draft.StartWithWindows;
         RefreshActions(draft.Actions.FirstOrDefault());
-        Closed += (_, _) => { closeCancellation.Cancel(); closeCancellation.Dispose(); };
+        Closed += (_, _) =>
+        {
+            closed = true;
+            closeCancellation.Cancel();
+            closeCancellation.Dispose();
+        };
     }
 
     private void ProviderChanged(object sender, SelectionChangedEventArgs e)
     {
         SaveProviderEditor();
+        chatGptCatalogRequest++;
         if (ProviderPicker.SelectedItem is not Choice { Value: ProviderKind kind })
             return;
         provider = kind;
         var settings = draft.Providers[kind];
         ProviderModel.Text = settings.Model;
+        ManualModelPanel.Visibility = kind == ProviderKind.ChatGPT ? Visibility.Collapsed : Visibility.Visible;
         Endpoint.Text = settings.Endpoint;
         EndpointPanel.Visibility = kind is ProviderKind.Compatible or ProviderKind.Codex ? Visibility.Visible : Visibility.Collapsed;
         EndpointLabel.Content = kind == ProviderKind.Codex ? "Codex .exe path (optional)" : "Base _URL";
@@ -59,24 +71,55 @@ public partial class SettingsWindow : Window
         ApiKey.Clear();
         loadingKey = false;
         UpdateKeyStatus();
-        if (kind == ProviderKind.ChatGPT)
-            UpdateChatGptStatus();
+        TestButton.IsEnabled = true;
         ProviderHelp.Text = kind switch
         {
             ProviderKind.Codex => "Uses your local Codex CLI login. Run codex login first. Leave the model blank to use the CLI default.",
-            ProviderKind.ChatGPT => "Approve plan access in your browser. Leave the model blank to use the first available model, or use Test connection to check a model.",
+            ProviderKind.ChatGPT => "Model choices come from your connected ChatGPT plan.",
             ProviderKind.Compatible => "Use a Chat Completions base URL such as https://example.com/v1. Local loopback HTTP and blank keys are supported.",
             _ => "Enter a key from your provider. Testing sends a short sample and may use API quota."
         };
         SetStatus("");
+        if (kind == ProviderKind.ChatGPT)
+        {
+            ChatGptModelPicker.ItemsSource = null;
+            ChatGptModelPicker.IsEnabled = false;
+            UpdateChatGptStatus();
+            if (chatGptPlanReady)
+                _ = LoadChatGptModelsAsync();
+        }
+        RefreshDefaultButton();
     }
 
     private void SaveProviderEditor()
     {
         if (provider is not ProviderKind kind)
             return;
-        draft.Providers[kind].Model = ProviderModel.Text.Trim();
+        if (kind == ProviderKind.ChatGPT)
+        {
+            if (ChatGptModelPicker.SelectedItem is ChatGptModel selected)
+                draft.Providers[kind].Model = selected.Id;
+        }
+        else
+            draft.Providers[kind].Model = ProviderModel.Text.Trim();
         draft.Providers[kind].Endpoint = Endpoint.Text.Trim();
+    }
+
+    private void UseAsDefaultClick(object sender, RoutedEventArgs e) => MakeCurrentProviderDefault();
+
+    private void MakeCurrentProviderDefault()
+    {
+        if (ProviderPicker.SelectedItem is not Choice choice)
+            return;
+        DefaultProvider.SelectedItem = choice;
+        SetStatus($"{choice.Name} will be your default after you save.");
+    }
+
+    private void RefreshDefaultButton()
+    {
+        bool isDefault = provider is not null && (DefaultProvider.SelectedItem as Choice)?.Value == provider;
+        UseAsDefault.Content = isDefault ? "Default provider" : "Use as default";
+        UseAsDefault.IsEnabled = provider is not null && !isDefault && (provider != ProviderKind.ChatGPT || chatGptPlanReady);
     }
 
     private void ApiKeyChanged(object sender, RoutedEventArgs e)
@@ -115,33 +158,106 @@ public partial class SettingsWindow : Window
 
     private void UpdateChatGptStatus()
     {
-        try { ChatGptStatus.Text = ChatGptConnection.Status; }
+        try { SetChatGptState(ChatGptConnection.ReadAccountState()); }
         catch (Exception ex) when (ex is IOException or CryptographicException or JsonException)
         {
-            ChatGptStatus.Text = "The saved ChatGPT session could not be read.";
+            SetChatGptState(new("The saved ChatGPT session could not be read.", false, false));
         }
     }
+
+    private void SetChatGptState(ChatGptAccountState state)
+    {
+        chatGptPlanReady = state.CanUsePlan;
+        ChatGptStatus.Text = state.Message;
+        ConnectChatGpt.Visibility = state.CanUsePlan ? Visibility.Collapsed : Visibility.Visible;
+        SignOutChatGpt.Visibility = state.CanSignOut ? Visibility.Visible : Visibility.Collapsed;
+        SignOutChatGpt.Margin = new Thickness(!state.CanUsePlan && state.CanSignOut ? 7 : 0, 0, 0, 0);
+        TestButton.IsEnabled = state.CanUsePlan;
+        ChatGptModelStatus.Text = "";
+        RefreshDefaultButton();
+    }
+
+    private async Task LoadChatGptModelsAsync()
+    {
+        int request = ++chatGptCatalogRequest;
+        ChatGptModelStatus.Text = "Loading models…";
+        ChatGptModelPicker.IsEnabled = false;
+        TestButton.IsEnabled = false;
+        try
+        {
+            ChatGptModel[] models = await ChatGptConnection.GetModelsAsync(closeCancellation.Token);
+            if (!IsCurrentChatGptCatalog(request))
+                return;
+            string preferred = draft.Providers[ProviderKind.ChatGPT].Model;
+            var choice = models.FirstOrDefault(item => item.Id == preferred);
+            ChatGptModelPicker.ItemsSource = models.Prepend(AutomaticModel).ToArray();
+            ChatGptModelPicker.SelectedItem = choice ?? AutomaticModel;
+            ChatGptModelStatus.Text = preferred.Length > 0 && choice is null
+                ? "The saved model is unavailable. Automatic is selected."
+                : $"{models.Length} model(s) available.";
+        }
+        catch (ChatGptReconnectRequiredException)
+        {
+            if (IsCurrentChatGptCatalog(request))
+            {
+                SetChatGptState(new("ChatGPT sign-in expired. Connect again.", false, true));
+                ChatGptModelPicker.ItemsSource = null;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or OperationCanceledException or HttpRequestException or
+                                         IOException or CryptographicException or JsonException or KeyNotFoundException)
+        {
+            if (IsCurrentChatGptCatalog(request))
+                ChatGptModelStatus.Text = ex is InvalidOperationException ? ex.Message : "Could not load models. Select Test connection to retry.";
+        }
+        finally
+        {
+            if (IsCurrentChatGptCatalog(request))
+            {
+                TestButton.IsEnabled = chatGptPlanReady;
+                ChatGptModelPicker.IsEnabled = chatGptPlanReady && ChatGptModelPicker.Items.Count > 0;
+            }
+        }
+    }
+
+    private bool IsCurrentChatGptCatalog(int request) =>
+        !closed && provider == ProviderKind.ChatGPT && chatGptCatalogRequest == request;
 
     private async void ConnectChatGptClick(object sender, RoutedEventArgs e) => await ChangeChatGptAsync(true);
     private async void SignOutChatGptClick(object sender, RoutedEventArgs e) => await ChangeChatGptAsync(false);
 
     private async Task ChangeChatGptAsync(bool connect)
     {
-        ProviderPicker.IsEnabled = TestButton.IsEnabled = ChatGptPanel.IsEnabled = false;
+        SaveProviderEditor();
+        chatGptCatalogRequest++;
+        ProviderPicker.IsEnabled = TestButton.IsEnabled = ChatGptPanel.IsEnabled = SaveButton.IsEnabled = false;
+        UseAsDefault.IsEnabled = false;
         SetStatus(connect ? "Complete sign-in in your browser." : "Signing out…");
         try
         {
             if (connect)
             {
                 await ChatGptConnection.ConnectAsync(closeCancellation.Token);
+                if (closed)
+                    return;
+                UpdateChatGptStatus();
                 SetStatus("");
+                if (chatGptPlanReady)
+                {
+                    MakeCurrentProviderDefault();
+                    await LoadChatGptModelsAsync();
+                }
             }
             else
             {
                 bool revoked = await ChatGptConnection.SignOutAsync(closeCancellation.Token);
+                if (closed)
+                    return;
+                ChatGptModelPicker.ItemsSource = null;
+                ChatGptModelPicker.IsEnabled = false;
+                UpdateChatGptStatus();
                 SetStatus(revoked ? "" : "Signed out locally. Check ChatGPT Settings to disconnect remote access.");
             }
-            UpdateChatGptStatus();
         }
         catch (OperationCanceledException) { SetStatus("ChatGPT sign-in cancelled or timed out."); }
         catch (InvalidOperationException ex) { SetStatus(ex.Message); }
@@ -151,7 +267,15 @@ public partial class SettingsWindow : Window
         {
             SetStatus("Could not verify the ChatGPT connection. Try again.");
         }
-        finally { ProviderPicker.IsEnabled = TestButton.IsEnabled = ChatGptPanel.IsEnabled = true; }
+        finally
+        {
+            if (!closed)
+            {
+                ProviderPicker.IsEnabled = ChatGptPanel.IsEnabled = SaveButton.IsEnabled = true;
+                TestButton.IsEnabled = chatGptPlanReady;
+                RefreshDefaultButton();
+            }
+        }
     }
 
     private async void TestClick(object sender, RoutedEventArgs e)
@@ -159,6 +283,11 @@ public partial class SettingsWindow : Window
         if (provider is not ProviderKind kind)
             return;
         SaveProviderEditor();
+        if (kind == ProviderKind.ChatGPT)
+        {
+            await LoadChatGptModelsAsync();
+            return;
+        }
         var saved = draft.Providers[kind];
         var settings = new ProviderSettings { Model = saved.Model, Endpoint = saved.Endpoint };
         ProviderPicker.IsEnabled = TestButton.IsEnabled = false;

@@ -45,7 +45,7 @@ public partial class QuickWindow : Window
         WindowStartupLocation = atCursor ? WindowStartupLocation.Manual : WindowStartupLocation.CenterScreen;
     }
 
-    private void RefreshActions()
+    internal void RefreshActions()
     {
         string? actionId = (Actions.SelectedItem as WritingAction)?.Id;
         var actions = app.Settings.Actions.OrderByDescending(action => action.Pinned).ToList();
@@ -62,6 +62,8 @@ public partial class QuickWindow : Window
         {
             var provider = action.Provider ?? app.Settings.DefaultProvider;
             string model = string.IsNullOrWhiteSpace(action.Model) ? app.Settings.Providers[provider].Model : action.Model;
+            if (provider == ProviderKind.ChatGPT && string.IsNullOrWhiteSpace(model))
+                model = "Automatic";
             ProviderLabel.Text = ToolkitSettings.ProviderName(provider) + (string.IsNullOrWhiteSpace(model) ? "" : $"  ·  {model}");
         }
         else
@@ -203,7 +205,6 @@ public partial class QuickWindow : Window
         Topmost = false;
         app.OpenSettings(this);
         Topmost = true;
-        RefreshActions();
     }
 
     private void CloseClick(object sender, RoutedEventArgs e)

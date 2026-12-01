@@ -10,6 +10,11 @@ using System.Text.Json;
 
 namespace WritingToolkit;
 
+internal sealed record ChatGptModel(string Id, string DisplayName);
+internal sealed record ChatGptAccountState(string Message, bool CanUsePlan, bool CanSignOut);
+internal sealed class ChatGptReconnectRequiredException() :
+    InvalidOperationException("ChatGPT sign-in expired. Connect again in Settings.") { }
+
 internal static class ChatGptConnection
 {
     private const string Issuer = "https://auth.openai.com";
@@ -27,17 +32,16 @@ internal static class ChatGptConnection
     private sealed record Session(string ClientId, string Subject, string Email, string IdToken, string AccessToken,
         string RefreshToken, string Scopes, DateTimeOffset ExpiresAt);
 
-    internal static string Status
+    internal static ChatGptAccountState ReadAccountState()
     {
-        get
-        {
-            Session? session = Load();
-            if (session is null || session.AccessToken.Length == 0)
-                return "ChatGPT is disconnected.";
-            return IsAuthorized(session)
-                ? session.Email.Length == 0 ? "ChatGPT connected." : $"Connected as {session.Email}."
-                : "Signed in. ChatGPT plan access was not granted.";
-        }
+        Session? session = Load();
+        if (session is null || session.AccessToken.Length == 0)
+            return new("ChatGPT is disconnected.", false, false);
+        if (!IsAuthorized(session))
+            return new("Signed in. Allow ChatGPT plan access to use this provider.", false, true);
+        if (session.RefreshToken.Length == 0 && session.ExpiresAt <= DateTimeOffset.UtcNow.AddMinutes(1))
+            return new("ChatGPT sign-in expired. Connect again.", false, true);
+        return new(session.Email.Length == 0 ? "ChatGPT connected." : $"Connected as {session.Email}.", true, true);
     }
 
     internal static async Task ConnectAsync(CancellationToken cancellation)
@@ -147,29 +151,41 @@ internal static class ChatGptConnection
         finally { SessionLock.Release(); }
     }
 
-    internal static async Task<string[]> GetModelsAsync(CancellationToken cancellation)
+    internal static async Task<ChatGptModel[]> GetModelsAsync(CancellationToken cancellation)
     {
         string access = await AccessTokenAsync(cancellation);
-        return await GetModelsAsync(access, cancellation);
+        try
+        {
+            return await FetchModelsAsync(access, cancellation);
+        }
+        catch (ChatGptReconnectRequiredException)
+        {
+            access = await AccessTokenAsync(cancellation, access);
+            return await FetchModelsAsync(access, cancellation);
+        }
     }
 
-    private static async Task<string[]> GetModelsAsync(string access, CancellationToken cancellation)
+    private static async Task<ChatGptModel[]> FetchModelsAsync(string access, CancellationToken cancellation)
     {
         using var request = Authorized(HttpMethod.Get, "/models", access);
         using var response = await Http.SendAsync(request, cancellation);
         CheckStatus(response);
         using var catalog = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(cancellation));
-        string[] models = catalog.RootElement.GetProperty("models").EnumerateArray()
+        ChatGptModel[] models = catalog.RootElement.GetProperty("models").EnumerateArray()
             .Where(model => Optional(model, "visibility") == "list")
-            .Select(model => Required(model, "slug")).ToArray();
+            .Select(model =>
+            {
+                string id = Required(model, "slug");
+                return new ChatGptModel(id, Optional(model, "display_name") ?? id);
+            }).ToArray();
         return models.Length == 0 ? throw new InvalidOperationException("No models are available for this ChatGPT plan.") : models;
     }
 
     internal static async Task<string> RewriteAsync(string model, string instruction, string source, CancellationToken cancellation)
     {
-        string access = await AccessTokenAsync(cancellation);
         if (model.Length == 0)
-            model = (await GetModelsAsync(access, cancellation))[0];
+            model = (await GetModelsAsync(cancellation))[0].Id;
+        string access = await AccessTokenAsync(cancellation);
         using var request = Authorized(HttpMethod.Post, "/responses", access);
         request.Content = JsonContent.Create(new
         {
@@ -201,7 +217,7 @@ internal static class ChatGptConnection
         throw new InvalidOperationException("The ChatGPT response ended early. Try again.");
     }
 
-    private static async Task<string> AccessTokenAsync(CancellationToken cancellation)
+    private static async Task<string> AccessTokenAsync(CancellationToken cancellation, string? rejectedAccess = null)
     {
         await SessionLock.WaitAsync(cancellation);
         try
@@ -209,10 +225,10 @@ internal static class ChatGptConnection
             Session? session = Load();
             if (session is null || !IsAuthorized(session))
                 throw new InvalidOperationException("Connect an eligible ChatGPT plan in Settings.");
-            if (session.ExpiresAt <= DateTimeOffset.UtcNow.AddMinutes(1))
+            if (session.ExpiresAt <= DateTimeOffset.UtcNow.AddMinutes(1) || session.AccessToken == rejectedAccess)
             {
                 if (session.RefreshToken.Length == 0)
-                    throw new InvalidOperationException("ChatGPT sign-in expired. Connect again in Settings.");
+                    throw new ChatGptReconnectRequiredException();
                 using var grant = await ExchangeAsync(new()
                 {
                     ["grant_type"] = "refresh_token", ["client_id"] = session.ClientId,
@@ -324,6 +340,9 @@ internal static class ChatGptConnection
     {
         using var form = new FormUrlEncodedContent(request);
         using var response = await Http.PostAsync(TokenEndpoint, form, cancellation);
+        if (request["grant_type"] == "refresh_token" &&
+            response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            throw new ChatGptReconnectRequiredException();
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException("ChatGPT could not authorize this session. Connect again in Settings.");
         return JsonDocument.Parse(await response.Content.ReadAsStreamAsync(cancellation));
@@ -369,6 +388,8 @@ internal static class ChatGptConnection
 
     private static void CheckStatus(HttpResponseMessage response)
     {
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+            throw new ChatGptReconnectRequiredException();
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException($"ChatGPT returned HTTP {(int)response.StatusCode}. Check plan access and sign-in.");
     }

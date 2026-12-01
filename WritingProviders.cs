@@ -51,13 +51,6 @@ internal static class WritingProviders
 
     public static async Task<string> TestAsync(ProviderKind provider, ProviderSettings settings, string key, CancellationToken cancellation)
     {
-        if (provider == ProviderKind.ChatGPT)
-        {
-            var models = await ChatGptConnection.GetModelsAsync(cancellation);
-            if (settings.Model.Length > 0 && !models.Contains(settings.Model, StringComparer.Ordinal))
-                throw new InvalidOperationException("This model is unavailable. Try " + models[0] + ", or leave the model blank.");
-            return $"ChatGPT connected. {models.Length} model(s) available. Default: {models[0]}.";
-        }
         if (provider == ProviderKind.Codex)
         {
             using var process = Process.Start(CodexCommand(settings, "login", "status"))

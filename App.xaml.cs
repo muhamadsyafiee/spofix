@@ -152,7 +152,8 @@ public partial class App : Application
                 settingsWindow.Owner = owner;
             if (settingsError is not null)
                 MessageBox.Show(settingsError, "Spofix", MessageBoxButton.OK, MessageBoxImage.Warning);
-            settingsWindow.ShowDialog();
+            if (settingsWindow.ShowDialog() == true)
+                panel?.RefreshActions();
         }
         finally
         {

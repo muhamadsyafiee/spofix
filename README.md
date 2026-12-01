@@ -29,7 +29,7 @@ Select text and choose **Open in Spofix** in the browser context menu. Browser i
 | --- | --- |
 | OpenAI API, Anthropic API, DeepSeek API | Add the provider’s API key and a model ID. |
 | Custom OpenAI-compatible | Enter a Chat Completions base URL and model ID. Use HTTPS or a loopback HTTP endpoint. The API key is optional. |
-| ChatGPT subscription | Use **Continue with ChatGPT** and allow plan access in the browser. Model availability and quota depend on the signed-in plan. |
+| ChatGPT subscription | Use **Continue with ChatGPT** and allow plan access in the browser. Choose a model or leave it on **Automatic**, then select **Save**. For an account already connected, select **Use as default** to make it the default provider. |
 | Codex CLI | Install the Codex CLI and sign in with `codex login`. Use **Test connection** to check login. Set a full executable path if the app cannot find `codex.exe`. |
 
 Cloud requests send the text in the panel and the chosen instructions to the selected provider when you run an action. The app keeps no rewrite history. Windows protects locally saved API keys and ChatGPT credentials for the current Windows user. API providers bill usage separately. The Claude connection uses Anthropic API credentials.
