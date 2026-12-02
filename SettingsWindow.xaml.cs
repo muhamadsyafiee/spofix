@@ -413,7 +413,6 @@ public partial class SettingsWindow : Window
         ActionName.Text = action?.Name ?? "";
         ActionInstruction.Text = action?.Instruction ?? "";
         ActionLanguage.Text = action?.Language ?? "";
-        ActionPinned.IsChecked = action?.Pinned ?? false;
         ActionModel.Text = action?.Model ?? "";
         ActionProvider.SelectedItem = ActionProvider.Items.Cast<Choice>().First(choice => choice.Value == action?.Provider);
         AdvancedOverrides.IsExpanded = action?.Provider is not null || !string.IsNullOrWhiteSpace(action?.Model);
@@ -427,7 +426,6 @@ public partial class SettingsWindow : Window
         action.Instruction = ActionInstruction.Text.Trim();
         action.Language = ActionLanguage.Text.Trim();
         action.Model = ActionModel.Text.Trim();
-        action.Pinned = ActionPinned.IsChecked == true;
         action.Provider = (ActionProvider.SelectedItem as Choice)?.Value;
     }
 

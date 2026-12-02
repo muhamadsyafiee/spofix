@@ -208,7 +208,9 @@
             <StackPanel x:Name="ActionEditor">
               <Label Content="Menu _name" Target="{Binding ElementName=ActionName}" Style="{StaticResource FieldLabel}" />
               <TextBox x:Name="ActionName" />
-              <CheckBox x:Name="ActionPinned" Content="Pin to top of menu" Margin="0,8,0,0" Padding="4,2" />
+              <CheckBox x:Name="ActionPinned" Content="Pin to top of menu" Margin="0,8,0,0" Padding="4,2"
+                        IsChecked="{Binding SelectedItem.Pinned, ElementName=ActionList, Mode=TwoWay,
+                                            UpdateSourceTrigger=PropertyChanged, FallbackValue=False}" />
               <Label Content="_Instructions" Target="{Binding ElementName=ActionInstruction}" Style="{StaticResource FieldLabel}" />
               <TextBox x:Name="ActionInstruction" AcceptsReturn="True" TextWrapping="Wrap" Height="76" VerticalScrollBarVisibility="Auto" />
               <Label Content="Target _language (optional)" Target="{Binding ElementName=ActionLanguage}" Style="{StaticResource FieldLabel}" />
