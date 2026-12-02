@@ -64,6 +64,7 @@ public sealed class ToolkitSettings
     public AppearanceTheme Theme { get; set; } = AppearanceTheme.FluentTeal;
     public string Hotkey { get; set; } = "Ctrl+Alt+W";
     public bool StartWithWindows { get; set; }
+    public bool ShowRightClickPanel { get; set; }
     public Dictionary<ProviderKind, ProviderSettings> Providers { get; set; } = new()
     {
         [ProviderKind.OpenAI] = new() { Model = "gpt-5-mini" },

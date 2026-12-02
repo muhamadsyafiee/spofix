@@ -13,6 +13,7 @@ public partial class App : Application
     private Forms.NotifyIcon? tray;
     private Drawing.Icon? trayIcon;
     private QuickWindow? panel;
+    private RightClickMenu? rightClickMenu;
     private SettingsWindow? settingsWindow;
     private readonly CancellationTokenSource stop = new();
     private bool readingSelection;
@@ -70,6 +71,14 @@ public partial class App : Application
         };
         Updates = new();
         CreateTray();
+        if (Settings.ShowRightClickPanel)
+        {
+            try { rightClickMenu = CreateRightClickMenu(); }
+            catch (InvalidOperationException ex)
+            {
+                tray?.ShowBalloonTip(4000, "Spofix", ex.Message, Forms.ToolTipIcon.Info);
+            }
+        }
         _ = RunUpdateChecksAsync();
         _ = ToolkitBridge.ListenAsync(message => Dispatcher.InvokeAsync(() => HandleMessage(message)).Task, stop.Token);
         if (command != "background")
@@ -140,7 +149,11 @@ public partial class App : Application
         }
     }
 
-    private async Task OpenSelectionAsync()
+    private RightClickMenu CreateRightClickMenu() => new(
+        () => settingsWindow is null && panel is null && !readingSelection,
+        target => _ = OpenSelectionAsync(target));
+
+    private async Task OpenSelectionAsync(IntPtr? origin = null)
     {
         if (readingSelection || settingsWindow is not null)
             return;
@@ -152,7 +165,11 @@ public partial class App : Application
         readingSelection = true;
         try
         {
-            var selection = await WindowsIntegration.ReadSelectionAsync(WindowsIntegration.GetForegroundWindow(), allowClipboard: true);
+            rightClickMenu?.Dismiss();
+            if (origin.HasValue)
+                await Task.Delay(90);
+            IntPtr target = origin ?? WindowsIntegration.GetForegroundWindow();
+            var selection = await WindowsIntegration.ReadSelectionAsync(target, allowClipboard: true);
             OpenPanel(selection, true);
         }
         finally { readingSelection = false; }
@@ -160,6 +177,7 @@ public partial class App : Application
 
     private void OpenPanel(TextSelection? selection, bool atCursor)
     {
+        rightClickMenu?.Dismiss();
         if (settingsWindow is not null)
         {
             settingsWindow.Activate();
@@ -178,6 +196,7 @@ public partial class App : Application
 
     internal void OpenSettings(Window? owner = null, bool showUpdates = false)
     {
+        rightClickMenu?.Dismiss();
         if (settingsWindow is not null)
         {
             if (showUpdates)
@@ -235,8 +254,11 @@ public partial class App : Application
             }
         }
 
+        RightClickMenu? preparedMenu = null;
         try
         {
+            if (draft.ShowRightClickPanel && rightClickMenu is null)
+                preparedMenu = CreateRightClickMenu();
             if (draft.StartWithWindows != Settings.StartWithWindows)
                 WindowsIntegration.SetAutoStart(draft.StartWithWindows);
             try { SettingsStore.Save(draft, keys); }
@@ -248,9 +270,17 @@ public partial class App : Application
             }
             Settings = draft;
             settingsError = null;
+            if (draft.ShowRightClickPanel)
+                rightClickMenu ??= preparedMenu;
+            else
+            {
+                rightClickMenu?.Dispose();
+                rightClickMenu = null;
+            }
         }
         catch
         {
+            preparedMenu?.Dispose();
             if (changeShortcut)
                 RestoreHotkey(previous);
             throw;
@@ -268,6 +298,7 @@ public partial class App : Application
     {
         SystemParameters.StaticPropertyChanged -= OnSystemAppearanceChanged;
         stop.Cancel();
+        rightClickMenu?.Dispose();
         hotkey?.Dispose();
         tray?.ContextMenuStrip?.Dispose();
         tray?.Dispose();

@@ -48,6 +48,7 @@ public partial class SettingsWindow : Window
         ActionProvider.ItemsSource = new[] { new Choice(null, "Use default provider") }.Concat(providers).ToList();
         HotkeyText.Text = draft.Hotkey;
         AutoStart.IsChecked = draft.StartWithWindows;
+        RightClickPanel.IsChecked = draft.ShowRightClickPanel;
         RefreshActions(draft.Actions.FirstOrDefault());
         SettingsTabs.SelectionChanged += (_, e) =>
         {
@@ -517,6 +518,7 @@ public partial class SettingsWindow : Window
         SaveActionEditor();
         draft.Hotkey = HotkeyText.Text.Trim();
         draft.StartWithWindows = AutoStart.IsChecked == true;
+        draft.ShowRightClickPanel = RightClickPanel.IsChecked == true;
         draft.DefaultProvider = ((Choice)DefaultProvider.SelectedItem).Value!.Value;
     }
 

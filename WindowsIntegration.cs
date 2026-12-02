@@ -271,6 +271,36 @@ internal static class WindowsIntegration
         FitToWorkArea(window);
     }
 
+    internal static void FinishContextMenu(IntPtr original, IntPtr companion)
+    {
+        if (GetForegroundWindow() == companion)
+            SetForegroundWindow(original);
+        if (GetForegroundWindow() == original)
+            PostMessage(original, 0x001F, IntPtr.Zero, IntPtr.Zero);
+    }
+
+    internal static void PlaceRightClickMenu(Window window, System.Drawing.Point point)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (!GetWindowRect(handle, out var bounds))
+            return;
+        var screen = Forms.Screen.FromPoint(point).WorkingArea;
+        int width = bounds.Right - bounds.Left;
+        int height = bounds.Bottom - bounds.Top;
+        const int gap = 10;
+        int x = point.X - width - gap;
+        int y = point.Y - height / 2;
+        if (point.X > screen.Right - width * 2 || x < screen.Left)
+        {
+            x = Math.Clamp(point.X + gap, screen.Left, Math.Max(screen.Left, screen.Right - width));
+            y = point.Y - height - gap;
+            if (y < screen.Top)
+                y = point.Y + gap;
+        }
+        SetWindowPos(handle, IntPtr.Zero, x, y, 0, 0, 0x0001 | 0x0004 | 0x0010);
+        FitToWorkArea(window);
+    }
+
     internal static void FitToWorkArea(Window window)
     {
         var handle = new WindowInteropHelper(window).EnsureHandle();
@@ -305,6 +335,7 @@ internal static class WindowsIntegration
 
     [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, Input[] inputs, int size);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();

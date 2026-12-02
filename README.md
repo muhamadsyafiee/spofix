@@ -25,6 +25,8 @@ Install v0.1.4 or newer once to enable in-app updates. When Spofix is closed, it
 
 Use **Settings → Actions** to add instructions, set an optional target language, and reorder or pin actions. Open **Advanced overrides** to set a specific provider or model for an action. For example, create a translation preset named *BM natural* with target *Bahasa Melayu (Malaysia)* and the instruction *Keep technical terms in English and preserve names and numbers*.
 
+Enable **Show Spofix on right-click** in **Settings → General** to see a small **Open in Spofix** button near the pointer in other Windows apps. The button opens the writing panel with any selection that Windows can read. This option skips Notepad.
+
 ### Provider settings
 
 | Connection | Setup |

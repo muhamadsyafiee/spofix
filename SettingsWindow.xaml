@@ -58,6 +58,8 @@
                      AutomationProperties.HelpText="Focus this box and press a key combination to record it." />
             <TextBlock Margin="0,6,0,13" Text="Focus the box and press a shortcut such as Ctrl+Alt+W. Ctrl+Enter runs the action in the panel." TextWrapping="Wrap" />
             <CheckBox x:Name="AutoStart" Content="Start Spofix when I sign in to Windows" Padding="5,3" />
+            <CheckBox x:Name="RightClickPanel" Content="Show Spofix on right-click" Padding="5,3" Margin="0,8,0,0" />
+            <TextBlock Margin="0,4,0,0" Text="Shows a Spofix button near the app’s menu. Notepad is excluded." TextWrapping="Wrap" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>
