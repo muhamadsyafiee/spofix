@@ -19,13 +19,13 @@ public partial class QuickWindow : Window
     private bool syncingActions;
     private bool replacing;
 
-    internal QuickWindow(App app, TextSelection? selection, string? suppliedText, bool atCursor)
+    internal QuickWindow(App app, TextSelection? selection, bool atCursor)
     {
         this.app = app;
         this.selection = selection;
         this.atCursor = atCursor;
         InitializeComponent();
-        SourceText.Text = suppliedText ?? (selection?.Text.Length <= WindowsIntegration.TextLimit ? selection.Text : "");
+        SourceText.Text = selection?.Text.Length <= WindowsIntegration.TextLimit ? selection.Text : "";
         SetStatus(selection?.Text.Length > WindowsIntegration.TextLimit
             ? $"Select up to {WindowsIntegration.TextLimit:N0} characters, or paste a shorter section here."
             : SourceText.Text.Length == 0 ? "Paste or type text to get started." : "");

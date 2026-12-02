@@ -35,38 +35,39 @@ function Stop-Spofix {
 
 function Uninstall-Spofix {
     Stop-Spofix
-    foreach ($key in @($desktopKey, $uninstallKey) + $nativeHostKeys) {
+    Remove-LegacyBrowserIntegration
+    foreach ($key in @($desktopKey, $uninstallKey)) {
         $relative = $key.Substring('HKCU:\'.Length)
         [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($relative, $false)
     }
     if (Test-Path -LiteralPath $runKey) {
         Remove-ItemProperty -LiteralPath $runKey -Name WritingToolkit -ErrorAction SilentlyContinue
     }
-    $paths = @($startMenuLink, $legacyStartMenuLink, $program, $legacyProgram, $nativeConfig, (Join-Path $root 'Install.ps1'))
-    $paths += $extensionFiles | ForEach-Object { Join-Path $extensionFolder $_ }
+    $paths = @($startMenuLink, $legacyStartMenuLink, $program, $legacyProgram, (Join-Path $root 'Install.ps1'))
     foreach ($path in $paths) {
         if (Test-Path -LiteralPath $path -PathType Leaf) { Remove-Item -LiteralPath $path }
-    }
-    if ((Test-Path -LiteralPath $extensionFolder) -and
-        !(Get-ChildItem -LiteralPath $extensionFolder -Force | Select-Object -First 1)) {
-        Remove-Item -LiteralPath $extensionFolder
     }
     Write-Host 'Spofix uninstalled. Settings remain in LocalAppData\WritingToolkit\Data.'
 }
 
-function Register-Spofix([string]$Version) {
-    @{
-        name = 'com.writingtoolkit.desktop'
-        description = 'Spofix Windows connection'
-        path = $program
-        type = 'stdio'
-        allowed_origins = @('chrome-extension://heoplapfjmglmjijnfhpjdkpllkibpfn/')
-    } | ConvertTo-Json | Set-Content -LiteralPath $nativeConfig -Encoding Ascii
-
+function Remove-LegacyBrowserIntegration {
     foreach ($key in $nativeHostKeys) {
-        New-Item -Path $key -Force | Out-Null
-        Set-Item -LiteralPath $key -Value $nativeConfig
+        $relative = $key.Substring('HKCU:\'.Length)
+        [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKey($relative, $false)
     }
+    Remove-Item -LiteralPath $nativeConfig -ErrorAction SilentlyContinue
+    $folder = Get-Item -LiteralPath $extensionFolder -ErrorAction SilentlyContinue
+    if ($folder -and $folder.PSIsContainer -and !($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        foreach ($file in $extensionFiles) {
+            Remove-Item -LiteralPath (Join-Path $folder.FullName $file) -ErrorAction SilentlyContinue
+        }
+        if (!(Get-ChildItem -LiteralPath $folder.FullName -Force | Select-Object -First 1)) {
+            Remove-Item -LiteralPath $folder.FullName -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+function Register-Spofix([string]$Version) {
     New-Item -Path "$desktopKey\command" -Force | Out-Null
     Set-Item -LiteralPath $desktopKey -Value 'Open Spofix'
     New-ItemProperty -LiteralPath $desktopKey -Name Icon -Value $program -PropertyType String -Force | Out-Null
@@ -111,7 +112,7 @@ function Register-Spofix([string]$Version) {
 function Install-Spofix([string]$SourceRoot) {
     $source = Join-Path $SourceRoot 'Spofix.exe'
     $installer = Join-Path $SourceRoot 'Install.ps1'
-    foreach ($file in @($source, $installer) + @($extensionFiles | ForEach-Object { Join-Path $SourceRoot "BrowserExtension\$_" })) {
+    foreach ($file in @($source, $installer)) {
         if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
             throw 'The Spofix package is incomplete. Extract the full installer ZIP.'
         }
@@ -127,7 +128,7 @@ function Install-Spofix([string]$SourceRoot) {
         return
     }
 
-    New-Item -Path $root, $extensionFolder -ItemType Directory -Force | Out-Null
+    New-Item -Path $root -ItemType Directory -Force | Out-Null
     $suffix = [Guid]::NewGuid().ToString('N')
     $replacement = Join-Path $root "Spofix.installing-$suffix.exe"
     $backup = Join-Path $root "Spofix.previous-$suffix.exe"
@@ -143,9 +144,6 @@ function Install-Spofix([string]$SourceRoot) {
         $swapped = $true
 
         Copy-Item -LiteralPath $installer -Destination (Join-Path $root 'Install.ps1') -Force
-        foreach ($file in $extensionFiles) {
-            Copy-Item -LiteralPath (Join-Path $SourceRoot "BrowserExtension\$file") -Destination $extensionFolder -Force
-        }
         Register-Spofix $version.ToString(3)
         Remove-Item -LiteralPath $backup -ErrorAction SilentlyContinue
     } catch {
@@ -163,6 +161,8 @@ function Install-Spofix([string]$SourceRoot) {
     } finally {
         Remove-Item -LiteralPath $replacement -ErrorAction SilentlyContinue
     }
+    try { Remove-LegacyBrowserIntegration }
+    catch { Write-Warning "Could not remove the previous browser integration. Spofix will retry on launch." }
 }
 
 function Remove-UpdateStage([string]$Folder) {

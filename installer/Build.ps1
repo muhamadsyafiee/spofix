@@ -18,9 +18,10 @@ dotnet publish (Join-Path $root 'Spofix.csproj') @publishFlags
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 New-Item -Path $extension -ItemType Directory -Force | Out-Null
-foreach ($file in @('manifest.json', 'background.js', 'icon.png')) {
-    Copy-Item -LiteralPath (Join-Path $root "browser-extension\$file") -Destination $extension -Force
-}
+# Spofix 0.1.4 through 0.1.9 require these entries to update directly to the latest release.
+Set-Content -LiteralPath (Join-Path $extension 'manifest.json') -Value '{}' -Encoding Ascii
+Set-Content -LiteralPath (Join-Path $extension 'background.js') -Value '// Removed browser integration.' -Encoding Ascii
+Set-Content -LiteralPath (Join-Path $extension 'icon.png') -Value 'Legacy updater compatibility.' -Encoding Ascii
 foreach ($file in @('Install.cmd', 'Install.ps1', 'Uninstall.cmd')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $output -Force
 }

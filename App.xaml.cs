@@ -29,7 +29,7 @@ public partial class App : Application
         base.OnStartup(e);
         if (e.Args.Any(arg => arg.StartsWith("chrome-extension://", StringComparison.Ordinal)))
         {
-            Shutdown(await ToolkitBridge.HandleBrowserAsync());
+            Shutdown(1);
             return;
         }
         if (e.Args.Contains("--exit"))
@@ -51,6 +51,7 @@ public partial class App : Application
             return;
         }
 
+        WindowsIntegration.RemoveLegacyBrowserIntegration();
         try { Settings = SettingsStore.Load(); }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
@@ -82,7 +83,7 @@ public partial class App : Application
         string executable = Environment.ProcessPath!;
         trayIcon = Drawing.Icon.ExtractAssociatedIcon(executable) ?? (Drawing.Icon)Drawing.SystemIcons.Application.Clone();
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Open Spofix", null, (_, _) => OpenPanel(null, null, false));
+        menu.Items.Add("Open Spofix", null, (_, _) => OpenPanel(null, false));
         menu.Items.Add("Settings", null, (_, _) => OpenSettings());
         updateMenuItem = menu.Items.Add("Updates", null, (_, _) => OpenSettings(showUpdates: true));
         menu.Items.Add(new Forms.ToolStripSeparator());
@@ -135,23 +136,8 @@ public partial class App : Application
             case "exit": Shutdown(); break;
             case "settings": OpenSettings(); break;
             case "updates": OpenSettings(showUpdates: true); break;
-            case "panel": OpenPanel(null, null, false); break;
-            case "browser":
-                _ = OpenBrowserSelectionAsync(message.Text!);
-                break;
+            case "panel": OpenPanel(null, false); break;
         }
-    }
-
-    private async Task OpenBrowserSelectionAsync(string text)
-    {
-        if (text.Length == 0)
-        {
-            OpenPanel(null, null, true);
-            return;
-        }
-
-        var selection = await WindowsIntegration.ReadSelectionAsync(WindowsIntegration.GetForegroundWindow());
-        OpenPanel(selection?.Text == text ? selection : null, text, true);
     }
 
     private async Task OpenSelectionAsync()
@@ -167,12 +153,12 @@ public partial class App : Application
         try
         {
             var selection = await WindowsIntegration.ReadSelectionAsync(WindowsIntegration.GetForegroundWindow(), allowClipboard: true);
-            OpenPanel(selection, null, true);
+            OpenPanel(selection, true);
         }
         finally { readingSelection = false; }
     }
 
-    private void OpenPanel(TextSelection? selection, string? text, bool atCursor)
+    private void OpenPanel(TextSelection? selection, bool atCursor)
     {
         if (settingsWindow is not null)
         {
@@ -181,14 +167,10 @@ public partial class App : Application
         }
         if (panel is not null)
         {
-            if (text is null)
-            {
-                panel.Activate();
-                return;
-            }
-            panel.Close();
+            panel.Activate();
+            return;
         }
-        panel = new QuickWindow(this, selection, text, atCursor);
+        panel = new QuickWindow(this, selection, atCursor);
         panel.Closed += (_, _) => panel = null;
         panel.Show();
         panel.Activate();

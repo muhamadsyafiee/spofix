@@ -1,11 +1,10 @@
-using System.Diagnostics;
 using System.IO.Pipes;
 using System.Security.Principal;
 using System.Text.Json;
 
 namespace WritingToolkit;
 
-internal sealed record BridgeMessage(string Command, string? Text = null);
+internal sealed record BridgeMessage(string Command);
 
 internal static class ToolkitBridge
 {
@@ -24,8 +23,7 @@ internal static class ToolkitBridge
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
                 timeout.CancelAfter(TimeSpan.FromSeconds(2));
                 BridgeMessage? message = await ReadAsync<BridgeMessage>(pipe, timeout.Token).ConfigureAwait(false);
-                if (message is { Command: "exit" or "settings" or "panel" or "updates" } ||
-                    message is { Command: "browser", Text.Length: <= WindowsIntegration.TextLimit })
+                if (message is { Command: "exit" or "settings" or "panel" or "updates" })
                     _ = handle(message);
             }
             catch (Exception ex) when (ex is IOException or JsonException or OperationCanceledException) { }
@@ -46,32 +44,6 @@ internal static class ToolkitBridge
         catch (Exception ex) when (ex is IOException or OperationCanceledException or TimeoutException)
         {
             return false;
-        }
-    }
-
-    public static async Task<int> HandleBrowserAsync()
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        try
-        {
-            var message = await ReadAsync<BridgeMessage>(Console.OpenStandardInput(), timeout.Token);
-            if (message is not { Command: "browser", Text.Length: <= WindowsIntegration.TextLimit })
-            {
-                await WriteAsync(Console.OpenStandardOutput(), new { ok = false, error = "Open Spofix with up to 16,000 characters." }, timeout.Token);
-                return 1;
-            }
-            bool opened = await TrySendAsync(message, 250);
-            if (!opened)
-            {
-                using var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--background") { UseShellExecute = false });
-                opened = await TrySendAsync(message, 3500);
-            }
-            await WriteAsync(Console.OpenStandardOutput(), new { ok = opened, error = opened ? null : "Open Spofix and retry." }, timeout.Token);
-            return opened ? 0 : 1;
-        }
-        catch (Exception ex) when (ex is IOException or JsonException or OperationCanceledException)
-        {
-            return 1;
         }
     }
 

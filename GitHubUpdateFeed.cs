@@ -20,10 +20,7 @@ internal sealed class GitHubUpdateFeed
     private static readonly (string Name, long Limit)[] InstallFiles =
     [
         ("Spofix.exe", 384 * 1024 * 1024),
-        ("Install.ps1", 256 * 1024),
-        ("BrowserExtension/manifest.json", 128 * 1024),
-        ("BrowserExtension/background.js", 1024 * 1024),
-        ("BrowserExtension/icon.png", 1024 * 1024)
+        ("Install.ps1", 256 * 1024)
     ];
     private static readonly HttpClient DefaultClient = new(new HttpClientHandler { AllowAutoRedirect = false })
     {

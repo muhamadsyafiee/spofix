@@ -107,6 +107,32 @@ internal static class WindowsIntegration
             key.DeleteValue("WritingToolkit", false);
     }
 
+    internal static void RemoveLegacyBrowserIntegration()
+    {
+        string installFolder = Path.GetDirectoryName(SettingsStore.Folder)!;
+        if (!string.Equals(Environment.ProcessPath, Path.Combine(installFolder, "Spofix.exe"), StringComparison.OrdinalIgnoreCase))
+            return;
+
+        // Older installers still register the browser host before starting the updated app.
+        try
+        {
+            Registry.CurrentUser.DeleteSubKey(@"Software\Google\Chrome\NativeMessagingHosts\com.writingtoolkit.desktop", false);
+            Registry.CurrentUser.DeleteSubKey(@"Software\Microsoft\Edge\NativeMessagingHosts\com.writingtoolkit.desktop", false);
+            File.Delete(Path.Combine(installFolder, "native-messaging.json"));
+            var folder = new DirectoryInfo(Path.Combine(installFolder, "BrowserExtension"));
+            if (!folder.Exists || (folder.Attributes & FileAttributes.ReparsePoint) != 0)
+                return;
+            foreach (string file in new[] { "manifest.json", "background.js", "icon.png" })
+                File.Delete(Path.Combine(folder.FullName, file));
+            if (!folder.EnumerateFileSystemInfos().Any())
+                folder.Delete();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Spofix could not remove the previous browser integration: {0}", ex.Message);
+        }
+    }
+
     internal static async Task<TextSelection?> ReadSelectionAsync(IntPtr window, bool allowClipboard = false)
     {
         if (window == IntPtr.Zero)
