@@ -203,8 +203,7 @@ public partial class App : Application
                 settingsWindow.Owner = owner;
             if (settingsError is not null)
                 MessageBox.Show(settingsError, "Spofix", MessageBoxButton.OK, MessageBoxImage.Warning);
-            if (settingsWindow.ShowDialog() == true)
-                panel?.RefreshActions();
+            settingsWindow.ShowDialog();
         }
         finally
         {
@@ -227,8 +226,9 @@ public partial class App : Application
             Dispatcher.InvokeAsync(() => PreviewTheme(displayedTheme));
     }
 
-    internal void SaveSettings(ToolkitSettings draft, Dictionary<ProviderKind, string> keys)
+    internal void SaveSettings(ToolkitSettings edits, Dictionary<ProviderKind, string> keys)
     {
+        ToolkitSettings draft = SettingsStore.Copy(edits);
         string previous = Settings.Hotkey;
         bool changeShortcut = !shortcutRegistered || !draft.Hotkey.Equals(previous, StringComparison.OrdinalIgnoreCase);
         if (changeShortcut)
@@ -261,6 +261,7 @@ public partial class App : Application
                 RestoreHotkey(previous);
             throw;
         }
+        panel?.RefreshActions();
     }
 
     private void RestoreHotkey(string previous)

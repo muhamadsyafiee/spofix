@@ -130,10 +130,7 @@ public partial class SettingsWindow : Window
         EndpointLabel.Content = kind == ProviderKind.Codex ? "Codex .exe path (optional)" : "Base _URL";
         KeyPanel.Visibility = kind is ProviderKind.Codex or ProviderKind.ChatGPT ? Visibility.Collapsed : Visibility.Visible;
         ChatGptPanel.Visibility = kind == ProviderKind.ChatGPT ? Visibility.Visible : Visibility.Collapsed;
-        loadingKey = true;
-        ApiKey.Clear();
-        loadingKey = false;
-        UpdateKeyStatus();
+        ResetKeyEditor();
         TestButton.IsEnabled = true;
         ProviderHelp.Text = kind switch
         {
@@ -190,6 +187,14 @@ public partial class SettingsWindow : Window
         if (loadingKey || provider is not ProviderKind kind)
             return;
         newKeys[kind] = ApiKey.Password.Trim();
+        UpdateKeyStatus();
+    }
+
+    private void ResetKeyEditor()
+    {
+        loadingKey = true;
+        ApiKey.Clear();
+        loadingKey = false;
         UpdateKeyStatus();
     }
 
@@ -474,7 +479,9 @@ public partial class SettingsWindow : Window
         try
         {
             app.SaveSettings(draft, newKeys);
-            DialogResult = true;
+            newKeys.Clear();
+            ResetKeyEditor();
+            SetStatus("Settings saved.");
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or
                                          UnauthorizedAccessException or CryptographicException)
