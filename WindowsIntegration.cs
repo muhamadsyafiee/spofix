@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Input;
 using System.Windows.Interop;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
@@ -38,10 +39,32 @@ internal sealed class Hotkey : IDisposable
         }
         string token = parts[^1].ToUpperInvariant();
         uint key = token is [>= 'A' and <= 'Z'] or [>= '0' and <= '9'] ? token[0] : 0u;
-        if (token.StartsWith('F') && int.TryParse(token.AsSpan(1), out int number) && number is >= 1 and <= 24 && number != 12)
+        if (token.StartsWith('F') && int.TryParse(token.AsSpan(1), out int number) && number is >= 1 and <= 24)
             key = (uint)(0x6F + number);
-        return modifiers != 0 && key != 0 ? (modifiers, key) : throw InvalidShortcut();
+        return modifiers != 0 && IsSupportedKey(key) ? (modifiers, key) : throw InvalidShortcut();
     }
+
+    internal static string? Format(Key key, ModifierKeys modifiers)
+    {
+        uint virtualKey = (uint)KeyInterop.VirtualKeyFromKey(key);
+        if (modifiers == ModifierKeys.None || !IsSupportedKey(virtualKey))
+            return null;
+
+        var parts = new List<string>(5);
+        if (modifiers.HasFlag(ModifierKeys.Control))
+            parts.Add("Ctrl");
+        if (modifiers.HasFlag(ModifierKeys.Alt))
+            parts.Add("Alt");
+        if (modifiers.HasFlag(ModifierKeys.Shift))
+            parts.Add("Shift");
+        if (modifiers.HasFlag(ModifierKeys.Windows))
+            parts.Add("Win");
+        parts.Add(virtualKey >= 0x70 ? $"F{virtualKey - 0x6F}" : ((char)virtualKey).ToString());
+        return string.Join('+', parts);
+    }
+
+    private static bool IsSupportedKey(uint key) =>
+        key is (>= 'A' and <= 'Z') or (>= '0' and <= '9') or (>= 0x70 and <= 0x87 and not 0x7B);
 
     private static ArgumentException InvalidShortcut() =>
         new("Use a shortcut such as Ctrl+Alt+W. Add at least one modifier and a letter, number or function key.");

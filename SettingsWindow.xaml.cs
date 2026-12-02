@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace WritingToolkit;
@@ -471,6 +472,43 @@ public partial class SettingsWindow : Window
             return;
         (draft.Actions[index], draft.Actions[destination]) = (draft.Actions[destination], draft.Actions[index]);
         RefreshActions(action);
+    }
+
+    private void CaptureHotkey(object sender, KeyEventArgs e)
+    {
+        Key key = e.Key switch
+        {
+            Key.System => e.SystemKey,
+            Key.ImeProcessed => e.ImeProcessedKey,
+            Key.DeadCharProcessed => e.DeadCharProcessedKey,
+            _ => e.Key
+        };
+        ModifierKeys modifiers = e.KeyboardDevice.Modifiers;
+        if ((key == Key.Tab && modifiers is ModifierKeys.None or ModifierKeys.Shift) ||
+            (key == Key.Escape && modifiers == ModifierKeys.None))
+            return;
+
+        e.Handled = true;
+        if (e.IsRepeat || key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
+                                 or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin)
+            return;
+
+        if (Hotkey.Format(key, modifiers) is { } shortcut)
+            ShowCapturedHotkey(shortcut);
+        else
+            SetStatus("Use Ctrl, Alt, Shift, or Win with a letter, number, or function key. F12 is reserved.");
+    }
+
+    internal void CaptureRegisteredHotkey()
+    {
+        if (HotkeyText.IsKeyboardFocused)
+            ShowCapturedHotkey(app.Settings.Hotkey);
+    }
+
+    private void ShowCapturedHotkey(string shortcut)
+    {
+        HotkeyText.Text = shortcut;
+        SetStatus("Select Save to use this shortcut.");
     }
 
     private void ReadSettingsEditors()

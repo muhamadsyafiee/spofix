@@ -60,7 +60,13 @@ public partial class App : Application
         SystemParameters.StaticPropertyChanged += OnSystemAppearanceChanged;
         hotkey = new Hotkey();
         try { shortcutRegistered = hotkey.Set(Settings.Hotkey); } catch (ArgumentException) { }
-        hotkey.Invoked += () => _ = OpenSelectionAsync();
+        hotkey.Invoked += () =>
+        {
+            if (settingsWindow is { } settings)
+                settings.CaptureRegisteredHotkey();
+            else
+                _ = OpenSelectionAsync();
+        };
         Updates = new();
         CreateTray();
         _ = RunUpdateChecksAsync();

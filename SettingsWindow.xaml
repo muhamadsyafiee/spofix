@@ -54,8 +54,9 @@
             <Label Content="_Default provider" Target="{Binding ElementName=DefaultProvider}" Style="{StaticResource FieldLabel}" />
             <ComboBox x:Name="DefaultProvider" />
             <Label Content="_Global hotkey" Target="{Binding ElementName=HotkeyText}" Style="{StaticResource FieldLabel}" />
-            <TextBox x:Name="HotkeyText" />
-            <TextBlock Margin="0,6,0,13" Text="Use a shortcut such as Ctrl+Alt+W. Ctrl+Enter runs the action in the panel." TextWrapping="Wrap" />
+            <TextBox x:Name="HotkeyText" IsReadOnly="True" PreviewKeyDown="CaptureHotkey"
+                     AutomationProperties.HelpText="Focus this box and press a key combination to record it." />
+            <TextBlock Margin="0,6,0,13" Text="Focus the box and press a shortcut such as Ctrl+Alt+W. Ctrl+Enter runs the action in the panel." TextWrapping="Wrap" />
             <CheckBox x:Name="AutoStart" Content="Start Spofix when I sign in to Windows" Padding="5,3" />
           </StackPanel>
         </ScrollViewer>
