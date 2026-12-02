@@ -12,7 +12,7 @@ To reopen Settings later, use the Spofix tray menu near the clock. The icon may 
 
 ## Updates
 
-Spofix checks for a new stable GitHub release after opening and every six hours while it runs. Open **Settings → Updates** or select **Updates** in the tray menu to check manually. Choose **Update now** to download, verify, and install an available release. **Later** keeps it in Settings and dismisses its reminder.
+Spofix checks for a new stable GitHub release after opening and every six hours while it runs. Choose **Check now** in **Settings → Updates** to check manually. Choose **Update now** to download, verify, and install an available release. **Later** keeps it in Settings and dismisses its reminder.
 
 Install v0.1.4 or newer once to enable in-app updates. When Spofix is closed, it checks again the next time it runs. Enable **Start Spofix when I sign in to Windows** in General to get checks after signing in.
 
@@ -20,10 +20,10 @@ Install v0.1.4 or newer once to enable in-app updates. When Spofix is closed, it
 
 1. Select text in the current app and press **Ctrl+Alt+W**, or choose **Open Spofix** in the desktop background menu. On Windows 11 the desktop shortcut is under **Show more options**.
 2. If the original field does not expose its selection to Windows, paste the text into the panel.
-3. Choose an action and select **Run** or press **Ctrl+Enter**.
+3. Choose one of the first three pinned actions, or open **More actions** for the rest. Select **Run** or press **Ctrl+Enter**.
 4. Select **Copy** to use the result anywhere. **Replace** is available for editable selections the app can verify and inserts the result as plain text. Use **Esc** to close the panel.
 
-Use **Settings → Actions** to add instructions, set an optional target language or provider/model override, and reorder or pin actions. For example, create a translation preset named *BM natural* with target *Bahasa Melayu (Malaysia)* and the instruction *Keep technical terms in English and preserve names and numbers*.
+Use **Settings → Actions** to add instructions, set an optional target language, and reorder or pin actions. Open **Advanced overrides** to set a specific provider or model for an action. For example, create a translation preset named *BM natural* with target *Bahasa Melayu (Malaysia)* and the instruction *Keep technical terms in English and preserve names and numbers*.
 
 ### Optional Chrome or Edge context menu
 

@@ -1,6 +1,7 @@
 using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -14,6 +15,8 @@ public partial class QuickWindow : Window
     private readonly TextSelection? selection;
     private readonly bool atCursor;
     private CancellationTokenSource? currentRun;
+    private WritingAction? activeAction;
+    private bool syncingActions;
     private bool replacing;
 
     internal QuickWindow(App app, TextSelection? selection, string? suppliedText, bool atCursor)
@@ -31,7 +34,7 @@ public partial class QuickWindow : Window
         {
             Place();
             if (SourceText.Text.Length > 0)
-                Actions.Focus();
+                FocusWritingAction();
             else
                 SourceText.Focus();
         };
@@ -41,18 +44,75 @@ public partial class QuickWindow : Window
 
     internal void RefreshActions()
     {
-        string? actionId = (Actions.SelectedItem as WritingAction)?.Id;
+        string? actionId = activeAction?.Id;
         var actions = app.Settings.Actions.OrderByDescending(action => action.Pinned).ToList();
-        Actions.ItemsSource = actions;
-        Actions.SelectedItem = actions.FirstOrDefault(action => action.Id == actionId) ?? actions.FirstOrDefault();
+        var pins = actions.TakeWhile(action => action.Pinned).Take(3).ToArray();
+        var more = actions.Skip(pins.Length).ToArray();
+        syncingActions = true;
+        try
+        {
+            PinnedActions.Children.Clear();
+            PinnedActions.Columns = Math.Max(1, pins.Length);
+            for (int index = 0; index < pins.Length; index++)
+            {
+                WritingAction action = pins[index];
+                var choice = new RadioButton
+                {
+                    Style = (Style)FindResource("PinnedActionButton"),
+                    GroupName = "SpofixPinnedActions",
+                    Tag = action,
+                    Content = new TextBlock { Text = action.Name, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center },
+                    Margin = new Thickness(0, 0, index + 1 == pins.Length ? 0 : 8, 0),
+                    ToolTip = action.Name
+                };
+                AutomationProperties.SetName(choice, action.Name);
+                choice.Checked += PinnedActionChanged;
+                PinnedActions.Children.Add(choice);
+            }
+            Actions.ItemsSource = more;
+            PinnedActions.Visibility = pins.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            MoreActions.Visibility = more.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+        finally { syncingActions = false; }
+
+        SetActiveAction(actions.FirstOrDefault(action => action.Id == actionId) ?? actions.FirstOrDefault());
+    }
+
+    private void FocusWritingAction()
+    {
+        var selectedPin = PinnedActions.Children.OfType<RadioButton>().FirstOrDefault(button => button.IsChecked == true);
+        if (selectedPin is not null)
+            selectedPin.Focus();
+        else if (MoreActions.IsVisible)
+            Actions.Focus();
+        else
+            SourceText.Focus();
+    }
+
+    private void SetActiveAction(WritingAction? action)
+    {
+        syncingActions = true;
+        try
+        {
+            activeAction = action;
+            var choices = PinnedActions.Children.OfType<RadioButton>();
+            var pin = choices.FirstOrDefault(button => ReferenceEquals(button.Tag, action));
+            foreach (RadioButton button in choices)
+                button.IsChecked = button == pin;
+            Actions.SelectedItem = pin is null ? action : null;
+        }
+        finally { syncingActions = false; }
+
         UpdateProviderLabel();
+        InvalidateResult();
+        RefreshPrimaryAction();
     }
 
     private void UpdateProviderLabel()
     {
         if (ProviderLabel is null || Actions is null || RunButton is null)
             return;
-        if (Actions.SelectedItem is WritingAction action)
+        if (activeAction is { } action)
         {
             var provider = action.Provider ?? app.Settings.DefaultProvider;
             string model = string.IsNullOrWhiteSpace(action.Model) ? app.Settings.Providers[provider].Model : action.Model;
@@ -62,7 +122,7 @@ public partial class QuickWindow : Window
         }
         else
             ProviderLabel.Text = "Add a writing action in Settings.";
-        RunButton.IsEnabled = Actions.SelectedItem != null;
+        RunButton.IsEnabled = activeAction is not null;
     }
 
     private void Place()
@@ -85,10 +145,30 @@ public partial class QuickWindow : Window
 
     private void SourceChanged(object sender, TextChangedEventArgs e) => InvalidateResult();
 
-    private void ActionChanged(object sender, SelectionChangedEventArgs e)
+    private void PinnedActionChanged(object sender, RoutedEventArgs e)
     {
-        UpdateProviderLabel();
-        InvalidateResult();
+        if (!syncingActions && ((RadioButton)sender).Tag is WritingAction action && !ReferenceEquals(activeAction, action))
+            SetActiveAction(action);
+    }
+
+    private void MoreActionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!syncingActions && Actions.SelectedItem is WritingAction action && !ReferenceEquals(activeAction, action))
+            SetActiveAction(action);
+    }
+
+    private void RefreshPrimaryAction()
+    {
+        bool hasResult = ResultPanel.Visibility == Visibility.Visible;
+        if (currentRun is null && !hasResult)
+            RunButton.SetResourceReference(StyleProperty, "PrimaryButton");
+        else
+            RunButton.ClearValue(StyleProperty);
+        if (hasResult && !ReplaceButton.IsEnabled)
+            CopyButton.SetResourceReference(StyleProperty, "PrimaryButton");
+        else
+            CopyButton.ClearValue(StyleProperty);
+        ReplaceButton.Visibility = ReplaceButton.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void InvalidateResult()
@@ -97,7 +177,9 @@ public partial class QuickWindow : Window
             return;
         ResultPanel.Visibility = Visibility.Collapsed;
         ResultText.Clear();
+        ReplaceButton.IsEnabled = false;
         SetStatus("");
+        RefreshPrimaryAction();
     }
 
     private async void RunClick(object sender, RoutedEventArgs e) => await RunAsync();
@@ -109,7 +191,7 @@ public partial class QuickWindow : Window
             currentRun.Cancel();
             return;
         }
-        if (Actions.SelectedItem is not WritingAction action)
+        if (activeAction is not { } action || replacing)
             return;
         string source = SourceText.Text;
         if (string.IsNullOrWhiteSpace(source) || source.Length > WindowsIntegration.TextLimit)
@@ -122,9 +204,11 @@ public partial class QuickWindow : Window
         using var cancel = new CancellationTokenSource();
         currentRun = cancel;
         Actions.IsEnabled = false;
+        PinnedActions.IsEnabled = false;
         SourceText.IsReadOnly = true;
         RunButton.Content = "_Cancel";
         InvalidateResult();
+        RefreshPrimaryAction();
         SetStatus($"Running {action.Name}…");
         try
         {
@@ -133,7 +217,7 @@ public partial class QuickWindow : Window
             ResultText.Text = result;
             ResultPanel.Visibility = Visibility.Visible;
             ReplaceButton.IsEnabled = selection?.Editable == true && selection.Text == source;
-            ReplaceButton.ToolTip = ReplaceButton.IsEnabled ? null : "Copy the result to use it in another app.";
+            RefreshPrimaryAction();
             SetStatus("Result ready.");
             FitResult();
         }
@@ -152,8 +236,10 @@ public partial class QuickWindow : Window
         {
             currentRun = null;
             Actions.IsEnabled = true;
+            PinnedActions.IsEnabled = true;
             SourceText.IsReadOnly = false;
             RunButton.Content = "_Run";
+            RefreshPrimaryAction();
         }
     }
 
@@ -181,6 +267,9 @@ public partial class QuickWindow : Window
             {
                 Topmost = true;
                 Activate();
+                ReplaceButton.IsEnabled = false;
+                RefreshPrimaryAction();
+                CopyButton.Focus();
                 SetStatus("Could not confirm the original selection. Copy the result, then paste it in the source app.");
             }
         }

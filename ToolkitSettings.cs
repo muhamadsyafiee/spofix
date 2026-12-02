@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -14,17 +15,47 @@ public sealed class ProviderSettings
     public string Endpoint { get; set; } = "";
 }
 
-public sealed class WritingAction
+public sealed class WritingAction : INotifyPropertyChanged
 {
+    private string name = "";
+    private bool pinned;
+
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Name { get; set; } = "";
+    public string Name
+    {
+        get => name;
+        set
+        {
+            if (name == value)
+                return;
+            name = value;
+            PropertyChanged?.Invoke(this, new(nameof(Name)));
+            PropertyChanged?.Invoke(this, new(nameof(MenuLabel)));
+        }
+    }
     public string Instruction { get; set; } = "";
     public string Language { get; set; } = "";
     public ProviderKind? Provider { get; set; }
     public string Model { get; set; } = "";
-    public bool Pinned { get; set; }
+    public bool Pinned
+    {
+        get => pinned;
+        set
+        {
+            if (pinned == value)
+                return;
+            pinned = value;
+            PropertyChanged?.Invoke(this, new(nameof(Pinned)));
+            PropertyChanged?.Invoke(this, new(nameof(MenuLabel)));
+        }
+    }
 
-    public override string ToString() => Pinned ? $"★  {Name}" : Name;
+    [JsonIgnore]
+    public string MenuLabel => Pinned ? $"★  {Name}" : Name;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public override string ToString() => MenuLabel;
 }
 
 public sealed class ToolkitSettings
@@ -95,6 +126,9 @@ internal static class SettingsStore
 
     public static ToolkitSettings Copy(ToolkitSettings settings) =>
         JsonSerializer.Deserialize<ToolkitSettings>(JsonSerializer.Serialize(settings, JsonOptions), JsonOptions)!;
+
+    internal static bool HaveSameValues(ToolkitSettings first, ToolkitSettings second) =>
+        JsonSerializer.Serialize(first, JsonOptions) == JsonSerializer.Serialize(second, JsonOptions);
 
     public static void Save(ToolkitSettings settings, Dictionary<ProviderKind, string> pendingKeys)
     {

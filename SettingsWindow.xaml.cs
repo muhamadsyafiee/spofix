@@ -48,6 +48,11 @@ public partial class SettingsWindow : Window
         HotkeyText.Text = draft.Hotkey;
         AutoStart.IsChecked = draft.StartWithWindows;
         RefreshActions(draft.Actions.FirstOrDefault());
+        SettingsTabs.SelectionChanged += (_, e) =>
+        {
+            if (ReferenceEquals(e.Source, SettingsTabs))
+                RefreshSaveButtonVisibility();
+        };
         app.Updates.Changed += RefreshUpdates;
         RefreshUpdates();
         Closed += (_, _) =>
@@ -89,6 +94,10 @@ public partial class SettingsWindow : Window
             ? $"Last checked {checkedAt.ToLocalTime():g}" : "No completed checks yet.";
         bool pending = updates.Pending is not null;
         bool ready = !updates.Checking && !updates.Installing;
+        if (pending)
+            CheckUpdate.ClearValue(StyleProperty);
+        else
+            CheckUpdate.SetResourceReference(StyleProperty, "PrimaryButton");
         CheckUpdate.IsEnabled = ready;
         InstallUpdate.IsEnabled = ready && updates.CanInstall;
         PostponeUpdate.IsEnabled = ready;
@@ -173,6 +182,7 @@ public partial class SettingsWindow : Window
             return;
         DefaultProvider.SelectedItem = choice;
         SetStatus($"{choice.Name} will be your default after you save.");
+        RefreshSaveButtonVisibility();
     }
 
     private void RefreshDefaultButton()
@@ -390,7 +400,7 @@ public partial class SettingsWindow : Window
         if (changingAction)
             return;
         SaveActionEditor();
-        RefreshActions(ActionList.SelectedItem as WritingAction);
+        LoadActionEditor(ActionList.SelectedItem as WritingAction);
     }
 
     private void LoadActionEditor(WritingAction? selected)
@@ -406,6 +416,7 @@ public partial class SettingsWindow : Window
         ActionPinned.IsChecked = action?.Pinned ?? false;
         ActionModel.Text = action?.Model ?? "";
         ActionProvider.SelectedItem = ActionProvider.Items.Cast<Choice>().First(choice => choice.Value == action?.Provider);
+        AdvancedOverrides.IsExpanded = action?.Provider is not null || !string.IsNullOrWhiteSpace(action?.Model);
     }
 
     private void SaveActionEditor()
@@ -464,13 +475,33 @@ public partial class SettingsWindow : Window
         RefreshActions(action);
     }
 
-    private void SaveClick(object sender, RoutedEventArgs e)
+    private void ReadSettingsEditors()
     {
         SaveProviderEditor();
         SaveActionEditor();
         draft.Hotkey = HotkeyText.Text.Trim();
         draft.StartWithWindows = AutoStart.IsChecked == true;
         draft.DefaultProvider = ((Choice)DefaultProvider.SelectedItem).Value!.Value;
+    }
+
+    private void RefreshSaveButtonVisibility()
+    {
+        if (SettingsTabs.SelectedItem != UpdatesTab)
+        {
+            SaveButton.Visibility = Visibility.Visible;
+            DismissSettings.Content = "Cancel";
+            return;
+        }
+
+        ReadSettingsEditors();
+        bool hasEdits = newKeys.Count > 0 || !SettingsStore.HaveSameValues(draft, app.Settings);
+        SaveButton.Visibility = hasEdits ? Visibility.Visible : Visibility.Collapsed;
+        DismissSettings.Content = hasEdits ? "Cancel" : "Close";
+    }
+
+    private void SaveClick(object sender, RoutedEventArgs e)
+    {
+        ReadSettingsEditors();
         if (draft.Actions.Any(item => string.IsNullOrWhiteSpace(item.Name) || string.IsNullOrWhiteSpace(item.Instruction)))
         {
             SetStatus("Every action needs a name and instructions.");
@@ -481,6 +512,7 @@ public partial class SettingsWindow : Window
             app.SaveSettings(draft, newKeys);
             newKeys.Clear();
             ResetKeyEditor();
+            RefreshSaveButtonVisibility();
             SetStatus("Settings saved.");
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or

@@ -5,6 +5,40 @@
   WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
   Topmost="True" FontFamily="Segoe UI" FontSize="13" Foreground="{DynamicResource SpofixText}"
   PreviewKeyDown="WindowKeyDown">
+  <Window.Resources>
+    <Style x:Key="PinnedActionButton" TargetType="RadioButton">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="Foreground" Value="{DynamicResource SpofixText}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Tile" CornerRadius="7" BorderThickness="1"
+                    BorderBrush="{DynamicResource SpofixControlBorder}" Background="{DynamicResource SpofixSurface}">
+              <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Tile" Property="Background" Value="{DynamicResource SpofixField}" />
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Tile" Property="Background" Value="{DynamicResource SpofixResult}" />
+                <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource SpofixAccent}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource SpofixAccent}" />
+                <Setter TargetName="Tile" Property="BorderThickness" Value="2" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Tile" Property="Opacity" Value=".52" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
   <Grid Margin="11">
     <Border Background="{DynamicResource SpofixSurface}" CornerRadius="13" IsHitTestVisible="False">
       <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity=".26" Direction="270" /></Border.Effect>
@@ -35,11 +69,28 @@
         <Label Content="Original text" Target="{Binding ElementName=SourceText}" Style="{StaticResource FieldLabel}" />
         <TextBox x:Name="SourceText" MinHeight="73" MaxHeight="117" AcceptsReturn="True" Background="{DynamicResource SpofixField}"
                  TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="SourceChanged" />
-        <Label Content="Writing action" Target="{Binding ElementName=Actions}" Style="{StaticResource FieldLabel}" />
+        <TextBlock Text="Writing action" Margin="0,12,0,4" FontWeight="SemiBold" />
+        <UniformGrid x:Name="PinnedActions" Rows="1" Margin="0,0,0,8" AutomationProperties.Name="Pinned writing actions" />
         <DockPanel LastChildFill="True">
           <Button x:Name="RunButton" DockPanel.Dock="Right" Margin="7,0,0,0" Content="_Run"
                   MinWidth="80" Click="RunClick" />
-          <ComboBox x:Name="Actions" SelectionChanged="ActionChanged" />
+          <Grid x:Name="MoreActions">
+            <ComboBox x:Name="Actions" DisplayMemberPath="Name" SelectionChanged="MoreActionChanged"
+                      AutomationProperties.Name="More actions" MinHeight="34" />
+            <TextBlock Text="More actions" IsHitTestVisible="False" VerticalAlignment="Center"
+                       Margin="12,0,28,0" Foreground="{DynamicResource SpofixMuted}">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding SelectedIndex, ElementName=Actions}" Value="-1">
+                      <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </Grid>
         </DockPanel>
         <TextBlock x:Name="ProviderLabel" Margin="0,7,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SpofixMuted}" />
         <StackPanel x:Name="ResultPanel" Visibility="Collapsed">
@@ -48,9 +99,9 @@
                    Background="{DynamicResource SpofixResult}"
                    VerticalScrollBarVisibility="Auto" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,9,0,0">
-            <Button Content="_Copy" Click="CopyClick" />
+            <Button x:Name="CopyButton" Content="_Copy" Click="CopyClick" />
             <Button x:Name="ReplaceButton" Content="Re_place" Margin="7,0,0,0" Click="ReplaceClick"
-                    Style="{StaticResource PrimaryButton}" />
+                    Style="{StaticResource PrimaryButton}" Visibility="Collapsed" IsEnabled="False" />
           </StackPanel>
         </StackPanel>
         <TextBlock x:Name="Status" Margin="0,8,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />

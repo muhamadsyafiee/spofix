@@ -15,7 +15,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
             <Border x:Name="Tile" Padding="9" CornerRadius="9" BorderThickness="2"
-                    BorderBrush="{DynamicResource SpofixBorder}" Background="{DynamicResource SpofixSurface}">
+                    BorderBrush="{DynamicResource SpofixControlBorder}" Background="{DynamicResource SpofixSurface}">
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
             </Border>
             <ControlTemplate.Triggers>
@@ -62,10 +62,10 @@
       </TabItem>
       <TabItem x:Name="AppearanceTab" Header="Appeara_nce" Padding="13,5">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="19,16,11,19">
+          <StackPanel Margin="19,11,11,5">
             <TextBlock Text="Choose a theme" FontSize="19" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
             <TextBlock Text="Select a theme to see it here. Save to keep your choice."
-                       Margin="0,4,8,13" Foreground="{DynamicResource SpofixMuted}" TextWrapping="Wrap" />
+                       Margin="0,4,8,10" Foreground="{DynamicResource SpofixMuted}" TextWrapping="Wrap" />
             <ListBox x:Name="ThemeSelector" SelectionMode="Single" SelectionChanged="ThemeChanged"
                      Background="Transparent" BorderThickness="0" Padding="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Appearance theme"
@@ -76,7 +76,7 @@
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <StackPanel>
-                    <Border Height="67" Padding="9,7" CornerRadius="6" Background="{Binding Background}">
+                    <Border Height="54" Padding="9,7" CornerRadius="6" Background="{Binding Background}">
                       <Border Padding="7,6" BorderThickness="1" CornerRadius="5"
                               Background="{Binding Surface}" BorderBrush="{Binding Border}">
                         <Grid>
@@ -97,22 +97,43 @@
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-            <TextBlock Text="Live preview" Margin="0,17,0,7" FontWeight="SemiBold"
+            <TextBlock Text="Live preview" Margin="0,10,0,6" FontWeight="SemiBold"
                        AutomationProperties.HeadingLevel="Level3" />
-            <Border Margin="0,0,8,0" Padding="13" Background="{DynamicResource SpofixBackground}" CornerRadius="10"
+            <Border Margin="0,0,8,0" Padding="10,8" Background="{DynamicResource SpofixBackground}" CornerRadius="10"
                     AutomationProperties.Name="Sample Spofix writing panel">
-              <Border Padding="12" CornerRadius="8" Background="{DynamicResource SpofixSurface}"
+              <Border Padding="12,10" CornerRadius="8" Background="{DynamicResource SpofixSurface}"
                       BorderBrush="{DynamicResource SpofixBorder}" BorderThickness="1">
                 <StackPanel>
-                  <DockPanel Margin="0,0,0,7">
-                    <TextBlock DockPanel.Dock="Right" Text="Friendly tone" FontSize="11" VerticalAlignment="Center"
+                  <DockPanel Margin="0,0,0,9">
+                    <TextBlock DockPanel.Dock="Right" Text="Make it friendly" FontSize="12" VerticalAlignment="Center"
                                Foreground="{DynamicResource SpofixMuted}" />
-                    <TextBlock Text="Spofix" FontWeight="SemiBold" FontSize="16"
+                    <TextBlock Text="Spofix" FontWeight="SemiBold" FontSize="18"
                                FontFamily="{DynamicResource SpofixHeadingFont}" />
                   </DockPanel>
-                  <Border Background="{DynamicResource SpofixResult}" BorderBrush="{DynamicResource SpofixAccent}"
-                          BorderThickness="2,0,0,0" CornerRadius="4" Padding="9,7">
-                    <TextBlock Text="Could you send me the final draft by 3 pm? Thanks!" TextWrapping="Wrap" />
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="10" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Original" FontWeight="SemiBold" Margin="0,0,0,5" />
+                    <TextBlock Text="Result" Grid.Column="2" FontWeight="SemiBold" Margin="0,0,0,5" />
+                    <Border Grid.Row="1" MinHeight="52" Background="{DynamicResource SpofixField}"
+                            BorderBrush="{DynamicResource SpofixBorder}" BorderThickness="1" CornerRadius="5" Padding="9,7">
+                      <TextBlock Text="Please submit the final draft by 3 pm." TextWrapping="Wrap" />
+                    </Border>
+                    <Border Grid.Row="1" Grid.Column="2" Background="{DynamicResource SpofixResult}"
+                            BorderBrush="{DynamicResource SpofixAccent}" BorderThickness="2,0,0,0" CornerRadius="5" Padding="9,7">
+                      <TextBlock Text="Could you send me the final draft by 3 pm? Thanks!" TextWrapping="Wrap" />
+                    </Border>
+                  </Grid>
+                  <Border Margin="0,6,0,0" Padding="12,7" CornerRadius="7" HorizontalAlignment="Right"
+                          Background="{DynamicResource SpofixAccent}">
+                    <TextBlock Text="Replace" FontWeight="SemiBold" Foreground="{DynamicResource SpofixAccentText}" />
                   </Border>
                 </StackPanel>
               </Border>
@@ -174,9 +195,16 @@
               <Button x:Name="UpButton" Content="Move up" Margin="0,3,3,0" Click="MoveUpClick" />
               <Button x:Name="DownButton" Content="Move down" Margin="3,3,0,0" Click="MoveDownClick" />
             </UniformGrid>
-            <ListBox x:Name="ActionList" SelectionChanged="SelectedActionChanged" />
+            <ListBox x:Name="ActionList" SelectionChanged="SelectedActionChanged"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding MenuLabel}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
           </DockPanel>
-          <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+          <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="ActionEditor">
               <Label Content="Menu _name" Target="{Binding ElementName=ActionName}" Style="{StaticResource FieldLabel}" />
               <TextBox x:Name="ActionName" />
@@ -185,10 +213,14 @@
               <TextBox x:Name="ActionInstruction" AcceptsReturn="True" TextWrapping="Wrap" Height="76" VerticalScrollBarVisibility="Auto" />
               <Label Content="Target _language (optional)" Target="{Binding ElementName=ActionLanguage}" Style="{StaticResource FieldLabel}" />
               <TextBox x:Name="ActionLanguage" />
-              <Label Content="Provider _override" Target="{Binding ElementName=ActionProvider}" Style="{StaticResource FieldLabel}" />
-              <ComboBox x:Name="ActionProvider" />
-              <Label Content="Model override (optional)" Target="{Binding ElementName=ActionModel}" Style="{StaticResource FieldLabel}" />
-              <TextBox x:Name="ActionModel" />
+              <Expander x:Name="AdvancedOverrides" Header="Advanced overrides" Margin="0,12,0,0">
+                <StackPanel Margin="0,0,0,8">
+                  <Label Content="Provider _override" Target="{Binding ElementName=ActionProvider}" Style="{StaticResource FieldLabel}" />
+                  <ComboBox x:Name="ActionProvider" />
+                  <Label Content="Model override (optional)" Target="{Binding ElementName=ActionModel}" Style="{StaticResource FieldLabel}" />
+                  <TextBox x:Name="ActionModel" />
+                </StackPanel>
+              </Expander>
             </StackPanel>
           </ScrollViewer>
         </Grid>
@@ -209,9 +241,9 @@
               </StackPanel>
             </Border>
             <WrapPanel Margin="0,12,0,0">
-              <Button x:Name="CheckUpdate" Content="_Check now" Click="CheckUpdateClick" Margin="0,0,7,5" />
               <Button x:Name="InstallUpdate" Content="Update _now" Click="InstallUpdateClick" Margin="0,0,7,5"
                       Style="{StaticResource PrimaryButton}" />
+              <Button x:Name="CheckUpdate" Content="_Check now" Click="CheckUpdateClick" Margin="0,0,7,5" />
               <Button x:Name="PostponeUpdate" Content="_Later" Click="PostponeUpdateClick" Margin="0,0,7,5" />
               <Button x:Name="UpdateReleaseNotes" Content="Release notes" Click="ReleaseNotesClick" Margin="0,0,0,5" />
             </WrapPanel>
@@ -220,7 +252,7 @@
       </TabItem>
     </TabControl>
     <DockPanel Grid.Row="2" Margin="0,13,0,0">
-      <Button Content="Cancel" IsCancel="True" DockPanel.Dock="Right" Margin="8,0,0,0" />
+      <Button x:Name="DismissSettings" Content="Cancel" IsCancel="True" DockPanel.Dock="Right" Margin="8,0,0,0" />
       <Button x:Name="SaveButton" Content="_Save" Click="SaveClick" DockPanel.Dock="Right" MinWidth="86"
               Style="{StaticResource PrimaryButton}" />
       <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
