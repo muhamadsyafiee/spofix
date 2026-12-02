@@ -24,7 +24,7 @@ internal static class ToolkitBridge
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
                 timeout.CancelAfter(TimeSpan.FromSeconds(2));
                 BridgeMessage? message = await ReadAsync<BridgeMessage>(pipe, timeout.Token).ConfigureAwait(false);
-                if (message is { Command: "exit" or "settings" or "panel" } ||
+                if (message is { Command: "exit" or "settings" or "panel" or "updates" } ||
                     message is { Command: "browser", Text.Length: <= WindowsIntegration.TextLimit })
                     _ = handle(message);
             }

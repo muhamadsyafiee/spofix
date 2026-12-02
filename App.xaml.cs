@@ -19,8 +19,10 @@ public partial class App : Application
     private bool shortcutRegistered;
     private string? settingsError;
     private AppearanceTheme displayedTheme;
+    private Forms.ToolStripItem? updateMenuItem;
 
     internal ToolkitSettings Settings { get; private set; } = new();
+    internal SpofixUpdates Updates { get; private set; } = null!;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -36,7 +38,8 @@ public partial class App : Application
             Shutdown();
             return;
         }
-        string command = e.Args.Contains("--desktop") ? "panel" : e.Args.Contains("--background") ? "background" : "settings";
+        string command = e.Args.Contains("--desktop") ? "panel" : e.Args.Contains("--background") ? "background"
+            : e.Args.Contains("--updates") ? "updates" : "settings";
         instance = new Mutex(false, @"Local\" + ToolkitBridge.Name);
         try { ownsInstance = instance.WaitOne(0); }
         catch (AbandonedMutexException) { ownsInstance = true; }
@@ -58,7 +61,9 @@ public partial class App : Application
         hotkey = new Hotkey();
         try { shortcutRegistered = hotkey.Set(Settings.Hotkey); } catch (ArgumentException) { }
         hotkey.Invoked += () => _ = OpenSelectionAsync();
+        Updates = new();
         CreateTray();
+        _ = RunUpdateChecksAsync();
         _ = ToolkitBridge.ListenAsync(message => Dispatcher.InvokeAsync(() => HandleMessage(message)).Task, stop.Token);
         if (command != "background")
             HandleMessage(new(command));
@@ -73,10 +78,48 @@ public partial class App : Application
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open Spofix", null, (_, _) => OpenPanel(null, null, false));
         menu.Items.Add("Settings", null, (_, _) => OpenSettings());
+        updateMenuItem = menu.Items.Add("Updates", null, (_, _) => OpenSettings(showUpdates: true));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Shutdown());
         tray = new Forms.NotifyIcon { Icon = trayIcon, Text = "Spofix", ContextMenuStrip = menu, Visible = true };
         tray.MouseDoubleClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) OpenSettings(); };
+        tray.BalloonTipClicked += (_, _) =>
+        {
+            if (Updates.Pending is not null)
+                OpenSettings(showUpdates: true);
+        };
+        Updates.Changed += RefreshUpdateMenu;
+        Updates.UpdateAvailable += release => tray?.ShowBalloonTip(8000, "Spofix update available",
+            $"Version {release.Version} is ready. Open Spofix Updates to install or save it for later.", Forms.ToolTipIcon.Info);
+        RefreshUpdateMenu();
+    }
+
+    private void RefreshUpdateMenu()
+    {
+        if (updateMenuItem is not null)
+            updateMenuItem.Text = Updates.Pending is { } release ? $"Update to {release.Version}…" : "Updates";
+    }
+
+    private async Task RunUpdateChecksAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(8), stop.Token);
+            while (!stop.IsCancellationRequested)
+            {
+                await Updates.CheckAsync(notify: true, stop.Token);
+                await Task.Delay(TimeSpan.FromHours(6), stop.Token);
+            }
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+    }
+
+    internal Task CheckForUpdatesAsync() => Updates.CheckAsync(notify: false, stop.Token);
+
+    internal async Task ApplyUpdateAsync()
+    {
+        if (await Updates.StartInstallAsync(stop.Token))
+            Shutdown();
     }
 
     private void HandleMessage(BridgeMessage message)
@@ -85,6 +128,7 @@ public partial class App : Application
         {
             case "exit": Shutdown(); break;
             case "settings": OpenSettings(); break;
+            case "updates": OpenSettings(showUpdates: true); break;
             case "panel": OpenPanel(null, null, false); break;
             case "browser":
                 _ = OpenBrowserSelectionAsync(message.Text!);
@@ -138,10 +182,12 @@ public partial class App : Application
         panel.Activate();
     }
 
-    internal void OpenSettings(Window? owner = null)
+    internal void OpenSettings(Window? owner = null, bool showUpdates = false)
     {
         if (settingsWindow is not null)
         {
+            if (showUpdates)
+                settingsWindow.ShowUpdates();
             settingsWindow.Activate();
             return;
         }
@@ -151,6 +197,8 @@ public partial class App : Application
         try
         {
             settingsWindow = new SettingsWindow(this, showAppearance: !SettingsStore.HasSavedSettings);
+            if (showUpdates)
+                settingsWindow.ShowUpdates();
             if (owner is not null)
                 settingsWindow.Owner = owner;
             if (settingsError is not null)

@@ -193,6 +193,31 @@
           </ScrollViewer>
         </Grid>
       </TabItem>
+      <TabItem x:Name="UpdatesTab" Header="_Updates" Padding="13,5">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel MaxWidth="530" HorizontalAlignment="Left" Margin="19,16">
+            <TextBlock Text="Spofix updates" FontWeight="SemiBold" FontSize="19" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock x:Name="InstalledVersion" Margin="0,4,0,13" Foreground="{DynamicResource SpofixMuted}" />
+            <Border Background="{DynamicResource SpofixBackground}" BorderBrush="{DynamicResource SpofixBorder}"
+                    BorderThickness="1" CornerRadius="9" Padding="13">
+              <StackPanel>
+                <TextBlock x:Name="UpdateMessage" TextWrapping="Wrap" FontWeight="SemiBold"
+                           AutomationProperties.LiveSetting="Polite" />
+                <TextBlock x:Name="UpdateCheckedAt" Margin="0,5,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SpofixMuted}" />
+                <TextBlock x:Name="UpdateNeedsInstall" Margin="0,5,0,0" TextWrapping="Wrap"
+                           Text="Install Spofix on this PC to apply updates from the app." Visibility="Collapsed" />
+              </StackPanel>
+            </Border>
+            <WrapPanel Margin="0,12,0,0">
+              <Button x:Name="CheckUpdate" Content="_Check now" Click="CheckUpdateClick" Margin="0,0,7,5" />
+              <Button x:Name="InstallUpdate" Content="Update _now" Click="InstallUpdateClick" Margin="0,0,7,5"
+                      Style="{StaticResource PrimaryButton}" />
+              <Button x:Name="PostponeUpdate" Content="_Later" Click="PostponeUpdateClick" Margin="0,0,7,5" />
+              <Button x:Name="UpdateReleaseNotes" Content="Release notes" Click="ReleaseNotesClick" Margin="0,0,0,5" />
+            </WrapPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
     </TabControl>
     <DockPanel Grid.Row="2" Margin="0,13,0,0">
       <Button Content="Cancel" IsCancel="True" DockPanel.Dock="Right" Margin="8,0,0,0" />

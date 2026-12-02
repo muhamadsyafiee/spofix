@@ -10,6 +10,12 @@ On the first launch, **Appearance** shows Fluent Teal, Dark Grey and Editorial S
 
 To reopen Settings later, use the Spofix tray menu near the clock. The icon may be under **Show hidden icons**.
 
+## Updates
+
+Spofix checks for a new stable GitHub release after opening and every six hours while it runs. Open **Settings → Updates** or select **Updates** in the tray menu to check manually. Choose **Update now** to download, verify, and install an available release. **Later** keeps it in Settings and dismisses its reminder.
+
+Install v0.1.4 or newer once to enable in-app updates. When Spofix is closed, it checks again the next time it runs. Enable **Start Spofix when I sign in to Windows** in General to get checks after signing in.
+
 ## Rewrite text
 
 1. Select text in the current app and press **Ctrl+Alt+W**, or choose **Open Spofix** in the desktop background menu. On Windows 11 the desktop shortcut is under **Show more options**.
@@ -45,5 +51,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File installer/Build.ps1
 ```
 
 The self-contained ZIP is written to `dist/Spofix-win-x64.zip`. Pass `-Runtime win-arm64` to build for Windows on ARM. For local development use `dotnet run`.
+
+### Publish a Windows update
+
+Set the three-part version in `Spofix.csproj`, commit it, and build both Windows packages from that commit. Publish both ZIPs on the same stable GitHub release, tagged `v<version>` and marked latest. Keep the asset names unchanged so installed apps can match their architecture. Spofix verifies the ZIP against GitHub's SHA-256 digest and checks the executable version before installation.
 
 See the [MIT License](LICENSE).

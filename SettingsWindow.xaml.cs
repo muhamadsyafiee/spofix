@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Windows;
@@ -47,12 +48,53 @@ public partial class SettingsWindow : Window
         HotkeyText.Text = draft.Hotkey;
         AutoStart.IsChecked = draft.StartWithWindows;
         RefreshActions(draft.Actions.FirstOrDefault());
+        app.Updates.Changed += RefreshUpdates;
+        RefreshUpdates();
         Closed += (_, _) =>
         {
             closed = true;
+            app.Updates.Changed -= RefreshUpdates;
             closeCancellation.Cancel();
             closeCancellation.Dispose();
         };
+    }
+
+    internal void ShowUpdates() => SettingsTabs.SelectedItem = UpdatesTab;
+
+    private async void CheckUpdateClick(object sender, RoutedEventArgs e) => await app.CheckForUpdatesAsync();
+
+    private async void InstallUpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show(this, "Spofix will restart after downloading the update. Save any writing you want to keep before continuing.",
+                "Update Spofix", MessageBoxButton.OKCancel, MessageBoxImage.Information) == MessageBoxResult.OK)
+            await app.ApplyUpdateAsync();
+    }
+
+    private void PostponeUpdateClick(object sender, RoutedEventArgs e) => app.Updates.Postpone();
+
+    private void ReleaseNotesClick(object sender, RoutedEventArgs e)
+    {
+        if (app.Updates.Pending is not { } release)
+            return;
+        try { Process.Start(new ProcessStartInfo(release.Page) { UseShellExecute = true })?.Dispose(); }
+        catch (System.ComponentModel.Win32Exception) { SetStatus("Could not open the release notes."); }
+    }
+
+    private void RefreshUpdates()
+    {
+        SpofixUpdates updates = app.Updates;
+        InstalledVersion.Text = $"Installed version {updates.Installed}";
+        UpdateMessage.Text = updates.Message;
+        UpdateCheckedAt.Text = updates.CheckedAt is { } checkedAt
+            ? $"Last checked {checkedAt.ToLocalTime():g}" : "No completed checks yet.";
+        bool pending = updates.Pending is not null;
+        bool ready = !updates.Checking && !updates.Installing;
+        CheckUpdate.IsEnabled = ready;
+        InstallUpdate.IsEnabled = ready && updates.CanInstall;
+        PostponeUpdate.IsEnabled = ready;
+        InstallUpdate.Visibility = PostponeUpdate.Visibility = UpdateReleaseNotes.Visibility =
+            pending ? Visibility.Visible : Visibility.Collapsed;
+        UpdateNeedsInstall.Visibility = pending && !updates.CanInstall ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ThemeChanged(object sender, SelectionChangedEventArgs e)
