@@ -27,9 +27,11 @@ Use **Settings → Actions** to add instructions, set an optional target languag
 
 ### Optional Chrome or Edge context menu
 
-Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select `%LOCALAPPDATA%\WritingToolkit\BrowserExtension`. The unpacked extension uses the connection registered by the Windows installer. One extension covers text selections across websites.
+Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select `%LOCALAPPDATA%\WritingToolkit\BrowserExtension`. The extension uses the connection registered by the Windows installer.
 
-Select text and choose **Open in Spofix** in the browser context menu. Browser integration opens the Windows panel with the selected text. It can replace the selection if the Windows app can verify the original editable field. If you loaded an earlier unpacked version, reload the extension after upgrading Spofix.
+Right-click on a page and choose **Open in Spofix**. The window starts with the selected text, or opens empty so you can type or paste. It can replace the selection if the Windows app can verify the original editable field. If you loaded an earlier unpacked version, reload the extension after upgrading Spofix.
+
+In Windows apps with their own context menus, select text and use your global Spofix hotkey.
 
 ### Provider settings
 

@@ -144,6 +144,12 @@ public partial class App : Application
 
     private async Task OpenBrowserSelectionAsync(string text)
     {
+        if (text.Length == 0)
+        {
+            OpenPanel(null, null, true);
+            return;
+        }
+
         var selection = await WindowsIntegration.ReadSelectionAsync(WindowsIntegration.GetForegroundWindow());
         OpenPanel(selection?.Text == text ? selection : null, text, true);
     }

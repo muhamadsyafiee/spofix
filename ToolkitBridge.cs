@@ -55,9 +55,9 @@ internal static class ToolkitBridge
         try
         {
             var message = await ReadAsync<BridgeMessage>(Console.OpenStandardInput(), timeout.Token);
-            if (message is not { Command: "browser", Text.Length: > 0 and <= WindowsIntegration.TextLimit })
+            if (message is not { Command: "browser", Text.Length: <= WindowsIntegration.TextLimit })
             {
-                await WriteAsync(Console.OpenStandardOutput(), new { ok = false, error = "Select 1–16,000 characters." }, timeout.Token);
+                await WriteAsync(Console.OpenStandardOutput(), new { ok = false, error = "Open Spofix with up to 16,000 characters." }, timeout.Token);
                 return 1;
             }
             bool opened = await TrySendAsync(message, 250);
