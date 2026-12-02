@@ -3,26 +3,36 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   ShutdownMode="OnExplicitShutdown">
   <Application.Resources>
-    <Style TargetType="Button">
+    <Style x:Key="PrimaryButton" TargetType="Button">
       <Setter Property="Padding" Value="12,5" />
-      <Setter Property="MinHeight" Value="32" />
-      <Setter Property="Cursor" Value="Hand" />
-    </Style>
-    <Style TargetType="TextBox">
-      <Setter Property="Padding" Value="7,5" />
-      <Setter Property="MinHeight" Value="30" />
-    </Style>
-    <Style TargetType="PasswordBox">
-      <Setter Property="Padding" Value="7,5" />
-      <Setter Property="MinHeight" Value="30" />
-    </Style>
-    <Style TargetType="ComboBox">
-      <Setter Property="Padding" Value="6,3" />
-      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="MinHeight" Value="34" />
+      <Setter Property="Background" Value="{DynamicResource SpofixAccent}" />
+      <Setter Property="Foreground" Value="{DynamicResource SpofixAccentText}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" Background="{TemplateBinding Background}" CornerRadius="7"
+                    BorderThickness="2" BorderBrush="Transparent">
+              <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center"
+                                VerticalAlignment="Center" RecognizesAccessKey="True" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value=".88" /></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value=".76" /></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource SpofixAccentText}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value=".48" /></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style x:Key="FieldLabel" TargetType="Label">
       <Setter Property="Padding" Value="0,11,0,4" />
       <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource SpofixText}" />
     </Style>
   </Application.Resources>
 </Application>

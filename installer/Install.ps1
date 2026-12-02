@@ -92,7 +92,7 @@ New-Item -Path $uninstallKey -Force | Out-Null
 $uninstallCommand = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{0}" -Uninstall' -f (Join-Path $root 'Install.ps1')
 $uninstallProperties = @{
     DisplayName = 'Spofix'
-    DisplayVersion = '0.1.2'
+    DisplayVersion = '0.1.3'
     DisplayIcon = $program
     InstallLocation = $root
     UninstallString = $uninstallCommand

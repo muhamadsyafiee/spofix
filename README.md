@@ -6,7 +6,9 @@ Spofix is a Windows 11 app for checking grammar, translating text, changing tone
 
 Build the installer ZIP with the instructions below. Extract the entire ZIP and run `Install.cmd`. The installer is per-user and includes the .NET runtime. Use Windows **Settings → Apps → Installed apps → Spofix** or `Uninstall.cmd` to remove it.
 
-On the first launch, open **Providers** to configure a connection and **General** to choose the default. To reopen Settings later, open the Spofix tray menu near the clock. The icon may be under **Show hidden icons**.
+On the first launch, **Appearance** shows Fluent Teal, Dark Grey and Editorial Sand. Select a theme to preview it, then choose **Save** to keep it. To configure a connection, open **Providers**. Choose the default provider under **General**.
+
+To reopen Settings later, use the Spofix tray menu near the clock. The icon may be under **Show hidden icons**.
 
 ## Rewrite text
 

@@ -3,10 +3,14 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   Title="Spofix" Width="508" SizeToContent="Height" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
   WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
-  Topmost="True" FontFamily="Segoe UI" FontSize="13"
+  Topmost="True" FontFamily="Segoe UI" FontSize="13" Foreground="{DynamicResource SpofixText}"
   PreviewKeyDown="WindowKeyDown">
-  <Border x:Name="Surface" BorderBrush="{DynamicResource {x:Static SystemColors.WindowFrameBrushKey}}"
-          BorderThickness="1" CornerRadius="11" Padding="19">
+  <Grid Margin="11">
+    <Border Background="{DynamicResource SpofixSurface}" CornerRadius="13" IsHitTestVisible="False">
+      <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity=".26" Direction="270" /></Border.Effect>
+    </Border>
+    <Border BorderBrush="{DynamicResource SpofixBorder}" Background="{DynamicResource SpofixSurface}"
+            BorderThickness="1" CornerRadius="13" Padding="17">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel KeyboardNavigation.TabNavigation="Cycle">
         <DockPanel LastChildFill="True">
@@ -14,13 +18,22 @@
                   ToolTip="Close (Esc)" AutomationProperties.Name="Close" />
           <Button DockPanel.Dock="Right" Content="Settings" Margin="0,0,7,0" Click="SettingsClick" />
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Border x:Name="Accent" Width="4" Height="19" Margin="0,0,9,0" CornerRadius="2" />
+            <Border Width="27" Height="27" Margin="0,0,8,0" CornerRadius="6" Background="{DynamicResource SpofixAccent}">
+              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Rectangle Width="13" Height="2" RadiusX="1" RadiusY="1" Fill="{DynamicResource SpofixAccentText}" />
+                <Rectangle Width="10" Height="2" RadiusX="1" RadiusY="1" Margin="0,3,0,3"
+                           HorizontalAlignment="Left" Fill="{DynamicResource SpofixAccentText}" />
+                <Rectangle Width="7" Height="2" RadiusX="1" RadiusY="1" HorizontalAlignment="Left"
+                           Fill="{DynamicResource SpofixAccentText}" />
+              </StackPanel>
+            </Border>
             <TextBlock Text="Spofix" FontSize="20" FontWeight="SemiBold"
+                       FontFamily="{DynamicResource SpofixHeadingFont}"
                        AutomationProperties.HeadingLevel="Level1" />
           </StackPanel>
         </DockPanel>
         <Label Content="Original text" Target="{Binding ElementName=SourceText}" Style="{StaticResource FieldLabel}" />
-        <TextBox x:Name="SourceText" MinHeight="73" MaxHeight="117" AcceptsReturn="True"
+        <TextBox x:Name="SourceText" MinHeight="73" MaxHeight="117" AcceptsReturn="True" Background="{DynamicResource SpofixField}"
                  TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="SourceChanged" />
         <Label Content="Writing action" Target="{Binding ElementName=Actions}" Style="{StaticResource FieldLabel}" />
         <DockPanel LastChildFill="True">
@@ -28,18 +41,21 @@
                   MinWidth="80" Click="RunClick" />
           <ComboBox x:Name="Actions" SelectionChanged="ActionChanged" />
         </DockPanel>
-        <TextBlock x:Name="ProviderLabel" Margin="0,7,0,0" TextWrapping="Wrap" />
+        <TextBlock x:Name="ProviderLabel" Margin="0,7,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SpofixMuted}" />
         <StackPanel x:Name="ResultPanel" Visibility="Collapsed">
           <Label Content="Result" Target="{Binding ElementName=ResultText}" Style="{StaticResource FieldLabel}" />
           <TextBox x:Name="ResultText" MinHeight="94" MaxHeight="158" IsReadOnly="True" TextWrapping="Wrap"
+                   Background="{DynamicResource SpofixResult}"
                    VerticalScrollBarVisibility="Auto" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,9,0,0">
             <Button Content="_Copy" Click="CopyClick" />
-            <Button x:Name="ReplaceButton" Content="Re_place" Margin="7,0,0,0" Click="ReplaceClick" />
+            <Button x:Name="ReplaceButton" Content="Re_place" Margin="7,0,0,0" Click="ReplaceClick"
+                    Style="{StaticResource PrimaryButton}" />
           </StackPanel>
         </StackPanel>
         <TextBlock x:Name="Status" Margin="0,8,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </StackPanel>
     </ScrollViewer>
-  </Border>
+    </Border>
+  </Grid>
 </Window>

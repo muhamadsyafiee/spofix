@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
-using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace WritingToolkit;
 
@@ -28,12 +28,15 @@ public partial class SettingsWindow : Window
     private bool closed;
     private int chatGptCatalogRequest;
 
-    internal SettingsWindow(App app)
+    internal SettingsWindow(App app, bool showAppearance)
     {
         this.app = app;
         draft = SettingsStore.Copy(app.Settings);
         InitializeComponent();
-        Accent.Background = SystemParameters.HighContrast ? SystemColors.HighlightBrush : new SolidColorBrush(Color.FromRgb(13, 118, 103));
+        ThemeSelector.ItemsSource = Appearance.Palettes;
+        ThemeSelector.SelectedItem = Appearance.GetPalette(draft.Theme);
+        if (showAppearance)
+            SettingsTabs.SelectedItem = AppearanceTab;
         var providers = Enum.GetValues<ProviderKind>().Select(kind => new Choice(kind, ToolkitSettings.ProviderName(kind))).ToList();
         DefaultProvider.ItemsSource = providers;
         DefaultProvider.SelectedItem = providers.First(choice => choice.Value == draft.DefaultProvider);
@@ -50,6 +53,24 @@ public partial class SettingsWindow : Window
             closeCancellation.Cancel();
             closeCancellation.Dispose();
         };
+    }
+
+    private void ThemeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ThemeSelector.SelectedItem is not ThemePalette palette)
+            return;
+        bool restoreFocus = ThemeSelector.IsKeyboardFocusWithin;
+        draft.Theme = palette.Id;
+        app.PreviewTheme(palette.Id);
+        if (restoreFocus)
+        {
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (IsActive && ReferenceEquals(ThemeSelector.SelectedItem, palette) &&
+                    ThemeSelector.ItemContainerGenerator.ContainerFromItem(palette) is ListBoxItem tile)
+                    tile.Focus();
+            }, DispatcherPriority.Input);
+        }
     }
 
     private void ProviderChanged(object sender, SelectionChangedEventArgs e)

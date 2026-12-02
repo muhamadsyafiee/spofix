@@ -30,6 +30,7 @@ public sealed class WritingAction
 public sealed class ToolkitSettings
 {
     public ProviderKind DefaultProvider { get; set; } = ProviderKind.OpenAI;
+    public AppearanceTheme Theme { get; set; } = AppearanceTheme.FluentTeal;
     public string Hotkey { get; set; } = "Ctrl+Alt+W";
     public bool StartWithWindows { get; set; }
     public Dictionary<ProviderKind, ProviderSettings> Providers { get; set; } = new()
@@ -72,6 +73,8 @@ internal static class SettingsStore
     private static readonly string SettingsPath = Path.Combine(Folder, "settings.json");
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private sealed record SavedSettings(ToolkitSettings Settings, Dictionary<ProviderKind, string> Keys);
+
+    public static bool HasSavedSettings => File.Exists(SettingsPath);
 
     public static ToolkitSettings Load() => ReadSaved().Settings;
 

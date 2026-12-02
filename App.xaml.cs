@@ -18,6 +18,7 @@ public partial class App : Application
     private bool readingSelection;
     private bool shortcutRegistered;
     private string? settingsError;
+    private AppearanceTheme displayedTheme;
 
     internal ToolkitSettings Settings { get; private set; } = new();
 
@@ -52,6 +53,8 @@ public partial class App : Application
         {
             settingsError = "Could not load settings. Saving new settings will replace the settings file.";
         }
+        PreviewTheme(Settings.Theme);
+        SystemParameters.StaticPropertyChanged += OnSystemAppearanceChanged;
         hotkey = new Hotkey();
         try { shortcutRegistered = hotkey.Set(Settings.Hotkey); } catch (ArgumentException) { }
         hotkey.Invoked += () => _ = OpenSelectionAsync();
@@ -147,7 +150,7 @@ public partial class App : Application
             panel!.Topmost = false;
         try
         {
-            settingsWindow = new SettingsWindow(this);
+            settingsWindow = new SettingsWindow(this, showAppearance: !SettingsStore.HasSavedSettings);
             if (owner is not null)
                 settingsWindow.Owner = owner;
             if (settingsError is not null)
@@ -158,9 +161,22 @@ public partial class App : Application
         finally
         {
             settingsWindow = null;
+            PreviewTheme(Settings.Theme);
             if (liftPanel && panel is not null)
                 panel.Topmost = true;
         }
+    }
+
+    internal void PreviewTheme(AppearanceTheme theme)
+    {
+        displayedTheme = theme;
+        Appearance.Apply(this, theme);
+    }
+
+    private void OnSystemAppearanceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.HighContrast))
+            Dispatcher.InvokeAsync(() => PreviewTheme(displayedTheme));
     }
 
     internal void SaveSettings(ToolkitSettings draft, Dictionary<ProviderKind, string> keys)
@@ -207,6 +223,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        SystemParameters.StaticPropertyChanged -= OnSystemAppearanceChanged;
         stop.Cancel();
         hotkey?.Dispose();
         tray?.ContextMenuStrip?.Dispose();

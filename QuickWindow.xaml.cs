@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace WritingToolkit;
@@ -23,11 +22,6 @@ public partial class QuickWindow : Window
         this.selection = selection;
         this.atCursor = atCursor;
         InitializeComponent();
-        bool highContrast = SystemParameters.HighContrast;
-        Color color = SystemColors.WindowColor;
-        Surface.Background = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromArgb(248, color.R, color.G, color.B));
-        Foreground = SystemColors.WindowTextBrush;
-        Accent.Background = highContrast ? SystemColors.HighlightBrush : new SolidColorBrush(Color.FromRgb(13, 118, 103));
         SourceText.Text = suppliedText ?? (selection?.Text.Length <= WindowsIntegration.TextLimit ? selection.Text : "");
         SetStatus(selection?.Text.Length > WindowsIntegration.TextLimit
             ? $"Select up to {WindowsIntegration.TextLimit:N0} characters, or paste a shorter section here."

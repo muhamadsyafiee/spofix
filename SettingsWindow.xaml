@@ -3,8 +3,37 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   Title="Spofix Settings" Width="770" Height="634" MinWidth="620" MinHeight="530"
   WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13"
-  Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
-  Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
+  Background="{DynamicResource SpofixBackground}"
+  Foreground="{DynamicResource SpofixText}">
+  <Window.Resources>
+    <Style x:Key="ThemeChoice" TargetType="ListBoxItem">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding Description}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Tile" Padding="9" CornerRadius="9" BorderThickness="2"
+                    BorderBrush="{DynamicResource SpofixBorder}" Background="{DynamicResource SpofixSurface}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Tile" Property="Background" Value="{DynamicResource SpofixField}" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource SpofixAccent}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Tile" Property="Background" Value="{DynamicResource SpofixResult}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
   <Grid Margin="25">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -12,11 +41,13 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
-      <Border x:Name="Accent" Width="5" Height="26" CornerRadius="2" Margin="0,0,11,0" />
+      <Border Background="{DynamicResource SpofixAccent}" Width="5" Height="26" CornerRadius="2" Margin="0,0,11,0" />
       <TextBlock Text="Spofix Settings" FontWeight="SemiBold" FontSize="26"
+                 FontFamily="{DynamicResource SpofixHeadingFont}"
                  AutomationProperties.HeadingLevel="Level1" />
     </StackPanel>
-    <TabControl Grid.Row="1">
+    <TabControl x:Name="SettingsTabs" Grid.Row="1" Background="{DynamicResource SpofixSurface}"
+                BorderBrush="{DynamicResource SpofixBorder}">
       <TabItem Header="_General" Padding="13,5">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,7">
           <StackPanel MaxWidth="498" HorizontalAlignment="Left">
@@ -26,6 +57,66 @@
             <TextBox x:Name="HotkeyText" />
             <TextBlock Margin="0,6,0,13" Text="Use a shortcut such as Ctrl+Alt+W. Ctrl+Enter runs the action in the panel." TextWrapping="Wrap" />
             <CheckBox x:Name="AutoStart" Content="Start Spofix when I sign in to Windows" Padding="5,3" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem x:Name="AppearanceTab" Header="Appeara_nce" Padding="13,5">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="19,16,11,19">
+            <TextBlock Text="Choose a theme" FontSize="19" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="Select a theme to see it here. Save to keep your choice."
+                       Margin="0,4,8,13" Foreground="{DynamicResource SpofixMuted}" TextWrapping="Wrap" />
+            <ListBox x:Name="ThemeSelector" SelectionMode="Single" SelectionChanged="ThemeChanged"
+                     Background="Transparent" BorderThickness="0" Padding="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Appearance theme"
+                     ItemContainerStyle="{StaticResource ThemeChoice}">
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel>
+                    <Border Height="67" Padding="9,7" CornerRadius="6" Background="{Binding Background}">
+                      <Border Padding="7,6" BorderThickness="1" CornerRadius="5"
+                              Background="{Binding Surface}" BorderBrush="{Binding Border}">
+                        <Grid>
+                          <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                          </Grid.RowDefinitions>
+                          <Border Height="5" Width="29" CornerRadius="2" Background="{Binding Accent}" HorizontalAlignment="Left" />
+                          <Border Grid.Row="1" Margin="0,5,0,4" CornerRadius="3" Background="{Binding Field}" />
+                          <Border Grid.Row="2" Height="6" Width="21" CornerRadius="2" Background="{Binding Accent}" HorizontalAlignment="Right" />
+                        </Grid>
+                      </Border>
+                    </Border>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,8,0,2" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Description}" Foreground="{DynamicResource SpofixMuted}" FontSize="11" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="Live preview" Margin="0,17,0,7" FontWeight="SemiBold"
+                       AutomationProperties.HeadingLevel="Level3" />
+            <Border Margin="0,0,8,0" Padding="13" Background="{DynamicResource SpofixBackground}" CornerRadius="10"
+                    AutomationProperties.Name="Sample Spofix writing panel">
+              <Border Padding="12" CornerRadius="8" Background="{DynamicResource SpofixSurface}"
+                      BorderBrush="{DynamicResource SpofixBorder}" BorderThickness="1">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,7">
+                    <TextBlock DockPanel.Dock="Right" Text="Friendly tone" FontSize="11" VerticalAlignment="Center"
+                               Foreground="{DynamicResource SpofixMuted}" />
+                    <TextBlock Text="Spofix" FontWeight="SemiBold" FontSize="16"
+                               FontFamily="{DynamicResource SpofixHeadingFont}" />
+                  </DockPanel>
+                  <Border Background="{DynamicResource SpofixResult}" BorderBrush="{DynamicResource SpofixAccent}"
+                          BorderThickness="2,0,0,0" CornerRadius="4" Padding="9,7">
+                    <TextBlock Text="Could you send me the final draft by 3 pm? Thanks!" TextWrapping="Wrap" />
+                  </Border>
+                </StackPanel>
+              </Border>
+            </Border>
           </StackPanel>
         </ScrollViewer>
       </TabItem>
@@ -105,7 +196,8 @@
     </TabControl>
     <DockPanel Grid.Row="2" Margin="0,13,0,0">
       <Button Content="Cancel" IsCancel="True" DockPanel.Dock="Right" Margin="8,0,0,0" />
-      <Button x:Name="SaveButton" Content="_Save" Click="SaveClick" DockPanel.Dock="Right" MinWidth="86" />
+      <Button x:Name="SaveButton" Content="_Save" Click="SaveClick" DockPanel.Dock="Right" MinWidth="86"
+              Style="{StaticResource PrimaryButton}" />
       <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
     </DockPanel>
   </Grid>
