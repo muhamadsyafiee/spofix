@@ -10,6 +10,8 @@ On the first launch, **Appearance** shows Fluent Teal, Dark Grey and Editorial S
 
 To reopen Settings later, use the Spofix tray menu near the clock. The icon may be under **Show hidden icons**.
 
+Open **Feedback** in Settings to record a bug, feature request, or improvement. Use **Saved feedback** to revisit entries stored on this PC.
+
 ## Updates
 
 Spofix checks for a new stable GitHub release after opening and every six hours while it runs. Choose **Check now** in **Settings → Updates** to check manually. Choose **Update now** to download, verify, and install an available release. **Later** keeps it in Settings and dismisses its reminder.

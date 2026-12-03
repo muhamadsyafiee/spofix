@@ -68,6 +68,9 @@ public partial class SettingsWindow : Window
 
     internal void ShowUpdates() => SettingsTabs.SelectedItem = UpdatesTab;
 
+    private void OpenFeedback(object sender, RoutedEventArgs e) =>
+        new FeedbackWindow(new FeedbackStore(SettingsStore.Folder)) { Owner = this }.ShowDialog();
+
     private async void CheckUpdateClick(object sender, RoutedEventArgs e) => await app.CheckForUpdatesAsync();
 
     private async void InstallUpdateClick(object sender, RoutedEventArgs e)

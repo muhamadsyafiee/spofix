@@ -1,0 +1,100 @@
+<Window x:Class="WritingToolkit.FeedbackWindow"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  Title="Spofix Feedback" Width="570" Height="480" MinWidth="420" MinHeight="355"
+  WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontFamily="Segoe UI" FontSize="13"
+  Background="{DynamicResource SpofixBackground}" Foreground="{DynamicResource SpofixText}">
+  <Grid Margin="22">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <TextBlock Text="Feedback" Margin="0,0,0,14" FontWeight="SemiBold" FontSize="24"
+               FontFamily="{DynamicResource SpofixHeadingFont}" AutomationProperties.HeadingLevel="Level1" />
+    <TabControl Grid.Row="1" Background="{DynamicResource SpofixSurface}" BorderBrush="{DynamicResource SpofixBorder}">
+      <TabItem Header="_New feedback" Padding="12,4">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="15,3,15,15">
+            <Label Content="_Category" Target="{Binding ElementName=Category}" Style="{StaticResource FieldLabel}" />
+            <ComboBox x:Name="Category">
+              <ComboBoxItem Content="Bug" />
+              <ComboBoxItem Content="Feature request" />
+              <ComboBoxItem Content="Improvement" />
+            </ComboBox>
+            <Label Content="_Title" Target="{Binding ElementName=FeedbackTitle}" Style="{StaticResource FieldLabel}" />
+            <TextBox x:Name="FeedbackTitle" MaxLength="120" />
+            <Label Content="_Details (optional)" Target="{Binding ElementName=Details}" Style="{StaticResource FieldLabel}" />
+            <TextBox x:Name="Details" MinHeight="76" MaxHeight="120" MaxLength="6000" AcceptsReturn="True"
+                     TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem x:Name="SavedFeedbackTab" Header="_Saved feedback" Padding="12,4">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="15,12">
+            <TextBlock x:Name="HistoryStatus" TextWrapping="Wrap" Foreground="{DynamicResource SpofixMuted}" />
+            <ItemsControl x:Name="Entries">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Expander Margin="0,0,0,7" HorizontalContentAlignment="Stretch">
+                    <Expander.Header>
+                      <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <WrapPanel Margin="0,3,0,0">
+                          <TextBlock Text="{Binding Category}" Margin="0,0,10,0" Foreground="{DynamicResource SpofixMuted}" />
+                          <TextBlock Text="{Binding CreatedAt,StringFormat={}{0:g}}" Foreground="{DynamicResource SpofixMuted}" />
+                        </WrapPanel>
+                      </StackPanel>
+                    </Expander.Header>
+                    <TextBox IsReadOnly="True" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" MaxHeight="145" Margin="0,0,0,7"
+                             AutomationProperties.Name="Saved feedback details">
+                      <TextBox.Style>
+                        <Style TargetType="TextBox">
+                          <Setter Property="Text" Value="{Binding Details, Mode=OneWay}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Details}" Value=""><Setter Property="Text" Value="No details added." /></DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBox.Style>
+                    </TextBox>
+                  </Expander>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+    <DockPanel Grid.Row="2" Margin="0,12,0,0">
+      <Button Content="Close" IsCancel="True" DockPanel.Dock="Right" VerticalAlignment="Center" MinWidth="70" />
+      <Button Content="_Save feedback" Click="SaveFeedback" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+        <Button.Style>
+          <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsSelected, ElementName=SavedFeedbackTab}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Button.Style>
+      </Button>
+      <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
+        <TextBlock Text="Feedback is stored on this PC." Foreground="{DynamicResource SpofixMuted}" TextWrapping="Wrap" />
+        <TextBlock x:Name="FormStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Style.Triggers>
+                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+                <DataTrigger Binding="{Binding IsSelected, ElementName=SavedFeedbackTab}" Value="True">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+      </StackPanel>
+    </DockPanel>
+  </Grid>
+</Window>
