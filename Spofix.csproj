@@ -8,7 +8,7 @@
     <ApplicationIcon>Toolkit.ico</ApplicationIcon>
     <AssemblyName>Spofix</AssemblyName>
     <RootNamespace>WritingToolkit</RootNamespace>
-    <Version>0.1.13</Version>
+    <Version>0.1.14</Version>
     <Product>Spofix</Product>
   </PropertyGroup>
   <ItemGroup>

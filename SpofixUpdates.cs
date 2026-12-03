@@ -19,8 +19,8 @@ internal sealed class SpofixUpdates
     internal DateTimeOffset? CheckedAt => state.CheckedAt;
     internal bool Checking { get; private set; }
     internal bool Installing { get; private set; }
-    internal bool CanInstall => string.Equals(Environment.ProcessPath, Path.Combine(installFolder, "Spofix.exe"),
-        StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(installFolder, "Install.ps1"));
+    internal bool RequiresInstallation => !string.Equals(Environment.ProcessPath, Path.Combine(installFolder, "Spofix.exe"),
+        StringComparison.OrdinalIgnoreCase) || !File.Exists(Path.Combine(installFolder, "Install.ps1"));
     internal string Message { get; private set; }
     internal event Action? Changed;
     internal event Action<UpdateRelease>? UpdateAvailable;
@@ -98,7 +98,7 @@ internal sealed class SpofixUpdates
 
     internal async Task<bool> StartInstallAsync(CancellationToken cancellation)
     {
-        if (Checking || Installing || Pending is not { } chosen || !CanInstall)
+        if (Checking || Installing || Pending is not { } chosen)
             return false;
 
         Installing = true;
@@ -171,10 +171,11 @@ internal sealed class SpofixUpdates
         {
             UseShellExecute = false,
             CreateNoWindow = true,
-            WorkingDirectory = installFolder
+            WorkingDirectory = Path.GetTempPath()
         };
         foreach (string arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
-                     Path.Combine(installFolder, "Install.ps1"), "-Update", "-PackageRoot", folder })
+                     Path.Combine(folder, "Install.ps1"), "-Update", "-PackageRoot", folder,
+                     "-WaitForProcessId", Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture) })
             start.ArgumentList.Add(arg);
         return start;
     }
@@ -210,6 +211,6 @@ internal sealed class SpofixUpdates
     }
 
     private static bool IsUpdateFailure(Exception exception) =>
-        exception is IOException or HttpRequestException or JsonException or InvalidOperationException or
+        exception is IOException or InvalidDataException or HttpRequestException or JsonException or InvalidOperationException or
                      UnauthorizedAccessException or Win32Exception or KeyNotFoundException or FormatException;
 }

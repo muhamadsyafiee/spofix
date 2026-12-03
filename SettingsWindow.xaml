@@ -242,7 +242,7 @@
                            AutomationProperties.LiveSetting="Polite" />
                 <TextBlock x:Name="UpdateCheckedAt" Margin="0,5,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SpofixMuted}" />
                 <TextBlock x:Name="UpdateNeedsInstall" Margin="0,5,0,0" TextWrapping="Wrap"
-                           Text="Install Spofix on this PC to apply updates from the app." Visibility="Collapsed" />
+                           Text="Install &amp; update applies the release for your Windows account." Visibility="Collapsed" />
               </StackPanel>
             </Border>
             <WrapPanel Margin="0,12,0,0">

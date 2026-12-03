@@ -2,7 +2,8 @@ param(
     [switch]$Uninstall,
     [switch]$NoLaunch,
     [switch]$Update,
-    [string]$PackageRoot
+    [string]$PackageRoot,
+    [int]$WaitForProcessId
 )
 
 $ErrorActionPreference = 'Stop'
@@ -123,7 +124,8 @@ function Install-Spofix([string]$SourceRoot) {
     if ($hasPrevious) {
         [version]::TryParse((Get-Item -LiteralPath $program).VersionInfo.FileVersion, [ref]$previousVersion) | Out-Null
     }
-    if ($Update -and $previousVersion -and $version -le $previousVersion) {
+    if ($Update -and $previousVersion -and ($version -lt $previousVersion -or
+        ($version -eq $previousVersion -and (Test-Path -LiteralPath (Join-Path $root 'Install.ps1') -PathType Leaf)))) {
         Write-Host 'The installed Spofix version is already as new as this update.'
         return
     }
@@ -197,6 +199,12 @@ try {
         }
         $sourceRoot = $stage.FullName
         $cleanStage = $true
+        if ($WaitForProcessId) {
+            $original = Get-Process -Id $WaitForProcessId -ErrorAction SilentlyContinue
+            if ($original -and !$original.WaitForExit(15000)) {
+                throw 'Close the original Spofix window and retry the update.'
+            }
+        }
     }
     if ($Uninstall) {
         Uninstall-Spofix

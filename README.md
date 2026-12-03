@@ -10,11 +10,11 @@ On the first launch, **Appearance** shows Fluent Teal, Dark Grey and Editorial S
 
 To reopen Settings later, use the Spofix tray menu near the clock. The icon may be under **Show hidden icons**.
 
-Open **Feedback** in Settings to record a bug, feature request, or improvement. Use **Saved feedback** to revisit entries stored on this PC.
+Open **Feedback** in Settings to send a bug, feature request, or improvement to the Spofix feedback sheet. Use **Saved feedback** to revisit entries and see whether they have been delivered. Pending feedback retries while Spofix is running.
 
 ## Updates
 
-Spofix checks for a new stable GitHub release after opening and every six hours while it runs. Choose **Check now** in **Settings → Updates** to check manually. Choose **Update now** to download, verify, and install an available release. **Later** keeps it in Settings and dismisses its reminder.
+Spofix checks for a new stable GitHub release after opening and every six hours while it runs. Choose **Check now** in **Settings → Updates** to check manually. Choose **Update now** to download, verify, and install an available release. When Spofix is running from an extracted folder, **Install & update** installs the release for your Windows account. **Later** keeps it in Settings and dismisses its reminder.
 
 Install v0.1.4 or newer once to enable in-app updates. When Spofix is closed, it checks again the next time it runs. Enable **Start Spofix when I sign in to Windows** in General to get checks after signing in.
 

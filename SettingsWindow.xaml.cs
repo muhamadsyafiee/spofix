@@ -69,13 +69,15 @@ public partial class SettingsWindow : Window
     internal void ShowUpdates() => SettingsTabs.SelectedItem = UpdatesTab;
 
     private void OpenFeedback(object sender, RoutedEventArgs e) =>
-        new FeedbackWindow(new FeedbackStore(SettingsStore.Folder)) { Owner = this }.ShowDialog();
+        new FeedbackWindow(app.Feedback, app.FeedbackSender) { Owner = this }.ShowDialog();
 
     private async void CheckUpdateClick(object sender, RoutedEventArgs e) => await app.CheckForUpdatesAsync();
 
     private async void InstallUpdateClick(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show(this, "Spofix will restart after downloading the update. Save any writing you want to keep before continuing.",
+        string action = app.Updates.RequiresInstallation ? "Spofix will install for your Windows account and reopen."
+            : "Spofix will restart after downloading the update.";
+        if (MessageBox.Show(this, $"{action} Save any writing you want to keep before continuing.",
                 "Update Spofix", MessageBoxButton.OKCancel, MessageBoxImage.Information) == MessageBoxResult.OK)
             await app.ApplyUpdateAsync();
     }
@@ -104,11 +106,12 @@ public partial class SettingsWindow : Window
         else
             CheckUpdate.SetResourceReference(StyleProperty, "PrimaryButton");
         CheckUpdate.IsEnabled = ready;
-        InstallUpdate.IsEnabled = ready && updates.CanInstall;
+        InstallUpdate.Content = updates.RequiresInstallation ? "_Install & update" : "Update _now";
+        InstallUpdate.IsEnabled = ready;
         PostponeUpdate.IsEnabled = ready;
         InstallUpdate.Visibility = PostponeUpdate.Visibility = UpdateReleaseNotes.Visibility =
             pending ? Visibility.Visible : Visibility.Collapsed;
-        UpdateNeedsInstall.Visibility = pending && !updates.CanInstall ? Visibility.Visible : Visibility.Collapsed;
+        UpdateNeedsInstall.Visibility = pending && updates.RequiresInstallation ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ThemeChanged(object sender, SelectionChangedEventArgs e)

@@ -43,7 +43,8 @@
                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <WrapPanel Margin="0,3,0,0">
                           <TextBlock Text="{Binding Category}" Margin="0,0,10,0" Foreground="{DynamicResource SpofixMuted}" />
-                          <TextBlock Text="{Binding CreatedAt,StringFormat={}{0:g}}" Foreground="{DynamicResource SpofixMuted}" />
+                          <TextBlock Text="{Binding CreatedAt,StringFormat={}{0:g}}" Margin="0,0,10,0" Foreground="{DynamicResource SpofixMuted}" />
+                          <TextBlock Text="{Binding DeliveryStatus}" Foreground="{DynamicResource SpofixMuted}" />
                         </WrapPanel>
                       </StackPanel>
                     </Expander.Header>
@@ -69,7 +70,7 @@
     </TabControl>
     <DockPanel Grid.Row="2" Margin="0,12,0,0">
       <Button Content="Close" IsCancel="True" DockPanel.Dock="Right" VerticalAlignment="Center" MinWidth="70" />
-      <Button Content="_Save feedback" Click="SaveFeedback" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+      <Button Content="_Send feedback" Click="SaveFeedback" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0">
         <Button.Style>
           <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
             <Style.Triggers>
@@ -81,7 +82,7 @@
         </Button.Style>
       </Button>
       <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
-        <TextBlock Text="Feedback is stored on this PC." Foreground="{DynamicResource SpofixMuted}" TextWrapping="Wrap" />
+        <TextBlock Text="Feedback is sent to the Spofix team’s Google Sheet and kept on this PC." Foreground="{DynamicResource SpofixMuted}" TextWrapping="Wrap" />
         <TextBlock x:Name="FormStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
           <TextBlock.Style>
             <Style TargetType="TextBlock">

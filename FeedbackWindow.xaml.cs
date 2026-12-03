@@ -8,17 +8,38 @@ namespace WritingToolkit;
 public partial class FeedbackWindow : Window
 {
     private readonly FeedbackStore store;
+    private readonly FeedbackDelivery delivery;
+    private bool closed;
 
-    internal FeedbackWindow(FeedbackStore store)
+    internal FeedbackWindow(FeedbackStore store, FeedbackDelivery delivery)
     {
         this.store = store;
+        this.delivery = delivery;
         InitializeComponent();
+        RefreshHistory();
+        delivery.Sent += FeedbackSent;
+        Closed += (_, _) =>
+        {
+            closed = true;
+            delivery.Sent -= FeedbackSent;
+        };
+        Loaded += (_, _) => Category.Focus();
+    }
+
+    private void FeedbackSent() => Dispatcher.InvokeAsync(() =>
+    {
+        if (!closed)
+            RefreshHistory();
+    });
+
+    private void RefreshHistory()
+    {
         try { DisplayHistory(store.Read()); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
+            HistoryStatus.Visibility = Visibility.Visible;
             HistoryStatus.Text = "Could not read saved feedback.";
         }
-        Loaded += (_, _) => Category.Focus();
     }
 
     private void SaveFeedback(object sender, RoutedEventArgs e)
@@ -39,10 +60,11 @@ public partial class FeedbackWindow : Window
 
         try
         {
-            DisplayHistory(store.Add(new(category, title, Details.Text.Trim(), DateTimeOffset.Now)));
+            DisplayHistory(store.Add(new(category, title, Details.Text.Trim(), DateTimeOffset.Now, Guid.NewGuid())));
             FeedbackTitle.Clear();
             Details.Clear();
-            SetStatus("Feedback saved.");
+            SetStatus("Feedback saved and queued for delivery.");
+            delivery.SendPending();
             FeedbackTitle.Focus();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)

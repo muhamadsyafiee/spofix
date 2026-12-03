@@ -24,6 +24,10 @@ public partial class App : Application
 
     internal ToolkitSettings Settings { get; private set; } = new();
     internal SpofixUpdates Updates { get; private set; } = null!;
+    internal FeedbackStore Feedback { get; } = new(SettingsStore.Folder);
+    internal FeedbackDelivery FeedbackSender { get; }
+
+    public App() => FeedbackSender = new(Feedback, stop.Token);
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -80,6 +84,7 @@ public partial class App : Application
             }
         }
         _ = RunUpdateChecksAsync();
+        _ = FeedbackSender.RunAsync();
         _ = ToolkitBridge.ListenAsync(message => Dispatcher.InvokeAsync(() => HandleMessage(message)).Task, stop.Token);
         if (command != "background")
             HandleMessage(new(command));
