@@ -131,6 +131,15 @@ public partial class QuickWindow : Window
             WindowsIntegration.PlaceAtCursor(this);
     }
 
+    private void DragHeader(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed)
+            return;
+
+        e.Handled = true;
+        DragMove();
+    }
+
     private void FitResult() => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
     {
         if (IsVisible && atCursor)

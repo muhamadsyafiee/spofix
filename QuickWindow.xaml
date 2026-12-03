@@ -51,7 +51,8 @@
           <Button DockPanel.Dock="Right" Content="✕" Width="32" Padding="0" Click="CloseClick"
                   ToolTip="Close (Esc)" AutomationProperties.Name="Close" />
           <Button DockPanel.Dock="Right" Content="Settings" Margin="0,0,7,0" Click="SettingsClick" />
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent" Cursor="SizeAll"
+                      ToolTip="Drag to move Spofix" MouseLeftButtonDown="DragHeader">
             <Border Width="27" Height="27" Margin="0,0,8,0" CornerRadius="6" Background="{DynamicResource SpofixAccent}">
               <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Rectangle Width="13" Height="2" RadiusX="1" RadiusY="1" Fill="{DynamicResource SpofixAccentText}" />
