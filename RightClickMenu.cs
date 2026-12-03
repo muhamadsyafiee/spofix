@@ -22,7 +22,7 @@ internal sealed class RightClickMenu : IDisposable
     private readonly DispatcherTimer showTimer, dismissTimer;
     private IntPtr source, pressedWindow, visibleHandle;
     private Point anchor, pressedAt;
-    private long expires;
+    private long expires, checkPositionThrough;
     private bool pressedOnCompanion, disposed, windowClosed;
 
     internal RightClickMenu(Func<bool> canShow, Action<IntPtr> open)
@@ -59,7 +59,10 @@ internal sealed class RightClickMenu : IDisposable
         dismissTimer.Tick += (_, _) =>
         {
             IntPtr foreground = WindowsIntegration.GetForegroundWindow();
-            if (Environment.TickCount64 >= expires || (foreground != source && foreground != visibleHandle) || GetAsyncKeyState(0x1B) < 0)
+            long now = Environment.TickCount64;
+            if (now >= expires || (foreground != source && foreground != visibleHandle) || GetAsyncKeyState(0x1B) < 0 ||
+                (now < checkPositionThrough && !Volatile.Read(ref pressedOnCompanion) &&
+                 !WindowsIntegration.PlaceRightClickMenu(window, anchor, source, keepIfClear: true)))
                 Dismiss();
         };
 
@@ -142,10 +145,18 @@ internal sealed class RightClickMenu : IDisposable
         showTimer.Stop();
         if (!canShow() || WindowsIntegration.GetForegroundWindow() != source)
             return;
+        window.Opacity = 0;
         window.Show();
-        WindowsIntegration.PlaceRightClickMenu(window, anchor);
+        if (!WindowsIntegration.PlaceRightClickMenu(window, anchor, source))
+        {
+            Dismiss();
+            return;
+        }
+        window.Opacity = 1;
         Volatile.Write(ref visibleHandle, new WindowInteropHelper(window).Handle);
-        expires = Environment.TickCount64 + 20000;
+        long shown = Environment.TickCount64;
+        expires = shown + 20000;
+        checkPositionThrough = shown + 600;
         dismissTimer.Start();
     }
 

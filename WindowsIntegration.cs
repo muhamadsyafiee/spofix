@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Input;
 using System.Windows.Interop;
 using Microsoft.Win32;
+using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
 
 namespace WritingToolkit;
@@ -279,26 +280,78 @@ internal static class WindowsIntegration
             PostMessage(original, 0x001F, IntPtr.Zero, IntPtr.Zero);
     }
 
-    internal static void PlaceRightClickMenu(Window window, System.Drawing.Point point)
+    internal static bool PlaceRightClickMenu(Window window, Drawing.Point point, IntPtr source, bool keepIfClear = false)
     {
         var handle = new WindowInteropHelper(window).Handle;
+        var display = Forms.Screen.FromPoint(point);
+        const uint positionFlags = 0x0001 | 0x0004 | 0x0010;
+        if (!keepIfClear && Forms.Screen.FromHandle(handle).DeviceName != display.DeviceName &&
+            !SetWindowPos(handle, IntPtr.Zero, point.X, point.Y, 0, 0, positionFlags))
+            return false;
         if (!GetWindowRect(handle, out var bounds))
-            return;
-        var screen = Forms.Screen.FromPoint(point).WorkingArea;
-        int width = bounds.Right - bounds.Left;
-        int height = bounds.Bottom - bounds.Top;
-        const int gap = 10;
-        int x = point.X - width - gap;
-        int y = point.Y - height / 2;
-        if (point.X > screen.Right - width * 2 || x < screen.Left)
+            return false;
+
+        var current = Drawing.Rectangle.FromLTRB(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
+        var screen = display.WorkingArea;
+        var menuBounds = VisiblePopupBounds(source, point, current.Height);
+        if (keepIfClear && screen.Contains(current) && menuBounds.All(popup => !popup.IntersectsWith(current)))
+            return true;
+        return RightClickPlacement(point, current.Size, screen, menuBounds) is { } position &&
+               SetWindowPos(handle, IntPtr.Zero, position.X, position.Y, 0, 0, positionFlags);
+    }
+
+    internal static Drawing.Point? RightClickPlacement(Drawing.Point point, Drawing.Size size, Drawing.Rectangle screen,
+        IReadOnlyList<Drawing.Rectangle> popups)
+    {
+        if (size.Width <= 0 || size.Height <= 0 || size.Width > screen.Width || size.Height > screen.Height)
+            return null;
+
+        int gap = Math.Max(12, size.Height / 3);
+        // Leave room around the click for menus drawn inside the app window.
+        var occupied = popups.Count == 0
+            ? new Drawing.Rectangle(point.X - size.Width, point.Y - size.Height, size.Width * 2, size.Height * 3)
+            : popups.Aggregate(Drawing.Rectangle.Union);
+        occupied.Inflate(gap, gap);
+        int centerX = Math.Clamp(point.X - size.Width / 2, screen.Left, screen.Right - size.Width);
+        int centerY = Math.Clamp(point.Y - size.Height / 2, screen.Top, screen.Bottom - size.Height);
+        Drawing.Point[] candidates =
+        [
+            new(centerX, occupied.Top - size.Height),
+            new(occupied.Left - size.Width, centerY),
+            new(occupied.Right, centerY),
+            new(centerX, occupied.Bottom)
+        ];
+        foreach (var candidate in candidates)
         {
-            x = Math.Clamp(point.X + gap, screen.Left, Math.Max(screen.Left, screen.Right - width));
-            y = point.Y - height - gap;
-            if (y < screen.Top)
-                y = point.Y + gap;
+            if (screen.Contains(new Drawing.Rectangle(candidate, size)))
+                return candidate;
         }
-        SetWindowPos(handle, IntPtr.Zero, x, y, 0, 0, 0x0001 | 0x0004 | 0x0010);
-        FitToWorkArea(window);
+        return null;
+    }
+
+    private static List<Drawing.Rectangle> VisiblePopupBounds(IntPtr source, Drawing.Point point, int buttonHeight)
+    {
+        GetWindowThreadProcessId(source, out uint process);
+        if (process == 0)
+            return [];
+
+        const int popupStyle = unchecked((int)0x80000000);
+        int radius = Math.Max(160, buttonHeight * 5);
+        var nearby = new Drawing.Rectangle(point.X - radius, point.Y - radius, radius * 2, radius * 2);
+        var popups = new List<Drawing.Rectangle>();
+        EnumWindows((candidate, _) =>
+        {
+            if (candidate == source || !IsWindowVisible(candidate) || (GetWindowLong(candidate, -16) & popupStyle) == 0)
+                return true;
+            GetWindowThreadProcessId(candidate, out uint owner);
+            if (owner != process || !GetWindowRect(candidate, out var bounds))
+                return true;
+            var popup = Drawing.Rectangle.FromLTRB(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
+            if (popup.Width > 0 && popup.Height > 0 && nearby.IntersectsWith(popup))
+                popups.Add(popup);
+            return true;
+        }, IntPtr.Zero);
+        return popups;
     }
 
     internal static void FitToWorkArea(Window window)
@@ -342,5 +395,9 @@ internal static class WindowsIntegration
     [DllImport("user32.dll")] private static extern IntPtr GetClipboardOwner();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Rectangle rectangle);
+    private delegate bool WindowEnumerator(IntPtr window, IntPtr data);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(WindowEnumerator callback, IntPtr data);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr window, int index);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 }
